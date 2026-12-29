@@ -1,35 +1,31 @@
-# 回线 Retrace · Claude Code 与 Codex 的本地协作台
+# Retrace for macOS
 
-**Codex 跑完测试之后，Claude Code 又改了第 42 行。上一次的测试还算数吗？**
+[English demo](https://zonahu.github.io/codex-retrace/en/#example) · [Download v3.0.0](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0) · [简体中文](docs/README.zh-CN.md) · [MIT](LICENSE)
 
-回线 3.0 是一款开源 macOS 应用。它把两个工具的本机会话、代码修改和测试记录按工作目录排在一起，帮你查找行段重叠、疑似回退和需要复测的改动。可以只用其中一个工具，无需插件、账号或 API 密钥。
+**What changed after the tests passed?** Retrace puts local Claude Code and Codex sessions, patches and test runs on one timeline per working directory. Use it with either tool or both. It runs offline without a plug-in, account or API key.
 
-[**下载 v3.0.0 · Apple Silicon**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0) · [English](docs/README.en.md) · [MIT](LICENSE)
+| Time | Example from a single working directory |
+| --- | --- |
+| 19:59 | Codex edits line 42 of `MapCache.swift`. |
+| 20:03 | `swift test` exits successfully. |
+| 20:13 | Claude Code edits the same line. |
 
-![回线 3.0 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](docs/board.png)
+There are two things to check. Does the second edit preserve the first fix? Does the new code still pass? [Simulate a rerun](https://zonahu.github.io/codex-retrace/en/#example) to see why a passing test leaves the first question open.
 
-## 回线能帮我查什么？
+**Apple Silicon · macOS 14+ · Simplified Chinese interface.** The English demo runs in your browser without installing the app.
 
-| 我想知道 | 打开哪里 | 能看到什么 |
-| --- | --- | --- |
-| 两个 Agent 改的是同一段代码吗？ | 共改 | 记录中的行号、修改顺序、可能被改回原样的片段 |
-| 上一次测试以后发生了什么？ | 测试 | 执行期间和结束后的写入、失败、复测历史 |
-| 离开电脑后谁在等我？ | 离开之后 | 按进度或近 24 小时汇总的提问、异常和改动 |
-| 手动改过的代码也能核对吗？ | 磁盘 | 主动选择的目录中，文件时间与两次手动快照的差异 |
-| 提交时怎么跟同事说明？ | PR 清单 | 可预览、可编辑的 Markdown，手动复制 |
+![Retrace showing the two edits and the test result in a fictional project](docs/board.png)
 
-## 安装与升级
+## Install or upgrade
 
-需要 **Apple Silicon Mac、macOS 14 或更高版本**，以及 Claude Code 或 Codex 的本机记录。界面为简体中文。
+1. Copy any unsaved drafts and quit the previous version. Your existing agent history stays in place.
+2. Download the [arm64 ZIP](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) and [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/SHA256SUMS) into the same folder. Run `shasum -a 256 -c SHA256SUMS` there.
+3. Unzip and drag **回线.app** to Applications. Complete a local session in either tool, then open Retrace. Press **⌘1** for the board and **⌘R** to refresh.
 
-1. 升级前复制要保留的接力笺和交接草稿，退出旧版。无需迁移历史库。
-2. 下载 [macOS arm64 压缩包](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip)，解压后将「回线.app」拖入「应用程序」。
-3. 打开回线，按 **⌘ 1** 进入协作台。刚开始使用时，先在任一工具中完成一次对话，再按 **⌘ R** 刷新。
-
-预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。从[同一发布页](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0)下载 `SHA256SUMS`，和压缩包放在同一目录中，运行 `shasum -a 256 -c SHA256SUMS` 校验。
+The download is ad hoc signed. Apple has not notarized it, so macOS may block it.
 
 <details>
-<summary>用 Xcode 和 macOS SDK 从源码构建 v3.0.0</summary>
+<summary>Build v3.0.0 from source with Xcode and the macOS SDK</summary>
 
 ```sh
 git clone --branch v3.0.0 https://github.com/ZonaHu/codex-retrace.git
@@ -41,40 +37,41 @@ open .build/回线.app
 
 </details>
 
-## 先试一次提交前核对
+## A quick guide to the Chinese interface
 
-1. 按 **⌘ 1** 打开协作台，点「离开之后」。按上次进度查看或切到近 24 小时，点进一个目录。上次进度优先采用手动书签，否则采用上次离开协作台窗口时已读取的时间。关闭手动书签即可恢复自动记录。协作台仅列近 7 天未归档主会话，按完整工作目录分组。不同 worktree 分开显示。可见时每 20 秒刷新，**⌘ R** 强制重读。
-2. 在「共改」中对比行号。回线按时间回放能解析的补丁，忽略上下文行，用中间增删修正位置。若后一次补丁在相同位置完整交换了前一次的增删内容，会提示疑似回退。已知行段分开的写入不再置顶。证据不完整时可能只提示共同修改。点击记录返回原会话。标为已核对只收起此条提醒，可撤销。
-3. 点「测试」看同目录、同分支、同命令的最近一次结果及历史。分别标出失败、运行期间有写入、成功后有写入、未见后续写入。Codex 优先使用开始时间，缺失时尝试创建时间，再回退到结束时间。两个未知分支可能被归到一起。只有对应分组的重跑更新这组结果。「复制复测请求」生成文字，不执行测试。
-4. 需要核对手动或 Shell 写入时，点「磁盘」选中项目或其中一个子目录，先将文件时间与成功命令对照。下一次点「重新核对」可对比首次快照以来的内容变化。快照不会自动重扫，结果以扫描时间为准。可随时清空。
-5. 点「PR 清单」预览 Markdown。默认不含会话正文、绝对路径、命令参数或会话 ID。已做磁盘核对时会附上对照结果。**分享前检查相对文件名。**「交接」会包含选中的最近问答、历史路径和相关会话，适合发给接手的工具。两者都可编辑，均只手动复制。
+| Goal | Control | What to look for |
+| --- | --- | --- |
+| Catch up after a break | 离开之后 | Questions, failures and edits since your bookmark or last visit. Choose 近 24 小时 for the past day. |
+| Compare edits | 共改 | Overlapping lines, possible reversions and links back to each session. |
+| Check a test result | 测试 | Writes during and after a run. Copy a rerun request to use in your own tool. |
+| Check changes outside the log | 磁盘 | Select a folder to inspect file times. Scan again to compare content digests with the initial snapshot. |
+| Prepare a pull request | PR 清单 | Edit a Markdown checklist. Review the relative filenames before sharing. |
+| Hand work to another session | 交接 | Select the sessions and recipient tool. Check the excerpts and paths before copying. |
 
-## 找回旧会话
+The board shows the last seven days of active, unarchived main sessions. Choose 双端 to see directories shared by both tools. Use 记住进度 to bookmark a directory and 有更新 to find later activity. 已核对 dismisses a finding and can be undone. The visible board refreshes about every 20 seconds.
 
-- **⌘ K** 搜索两端标题、拼音、工作目录、会话 ID、已记录的写入路径和问答。空格组合关键词。↑ ↓ 切换，回车打开 Codex，或复制 Claude Code 续接命令到终端使用。Claude Code CLI 需单独安装。
-- 拖入文件优先查找写入记录，再查 Codex 成果路径，最后按文件名搜索。成果列表仅含 `~/Documents/Codex/` 下各工作目录 `outputs/` 顶层的可见、非符号链接项目。目录命中不能证明作者身份。
-- 点 ⊕ 收集跨会话片段，「接力笺」可在复制前编辑。手动摘录最多含每轮 350 字提问和 840 字回复，文件只附路径。退出清空。**⌃ ⌥ 空格** 在快捷键可用时唤起窗口。
+**⌘K** searches local sessions, answers, pinyin titles and paths. Return opens Codex or copies a Claude Code resume command. Drop a file onto the window to find recorded writes, workspace outputs or filename matches. Use ⊕ to collect excerpts. Control Option Space toggles the window when available.
 
-## 常见问题
+## FAQ
 
-**回线会同时启动和调度多个 Agent 吗？**
+**Does Retrace run agents or tests?**
 
-不会。继续在原工具里工作，回线读取本地历史。交接与复测请求需要自己确认和粘贴。
+No. Use your existing tools. The app reads history and prepares editable text for handoffs, retests and PRs. You choose whether to paste it.
 
-**同一个仓库的不同 worktree 会放在一起吗？**
+**How does it flag overlapping edits?**
 
-不会。每个完整工作目录分别显示。两个会话写过同一文件也可能是有意接力。
+共改 replays supported patches and adjusts line positions after insertions or deletions. Exact inverse replacements can indicate a revert. Missing patch data can reduce a finding to a shared path. Separate worktrees stay separate.
 
-**怎样复现和检查提醒？**
+**When should I rerun a test?**
 
-在 [ReviewTests.swift](Tests/ReviewTests.swift) 中查看行号漂移、分支隔离、重跑和手动快照案例。启动应用前可运行 `bash test.sh`，测试使用合成记录。[参与开发与示例数据](CONTRIBUTING.md)
+测试 groups runs by directory, recorded branch and command. Review writes during and after a successful run. A new run updates only its group. Check the current diff and your CI results. [Synthetic regression cases](Tests/ReviewTests.swift) demonstrate the boundaries.
 
-## 证据范围与隐私
+## Evidence and privacy
 
-- **Codex** 只读打开 `~/.codex/state_5.sqlite` 和可选的 `thread_history_1.sqlite`。读常规会话、每轮首条用户消息和最终回复。协作台每个近期会话最多检查最近 160 条文件变更与命令记录。仅计已完成的文件操作和有退出码的受支持测试命令。缺少历史库时仅有部分元数据。支持绝对路径环境变量 `CODEX_HOME`。
-- **Claude Code** 读取 `~/.claude/projects/*/*.jsonl`，支持 `CLAUDE_CONFIG_DIR`。取最近 150 份主日志，每份最多末尾 1.5 MiB 和最近 80 轮，跳过单条大于 768 KiB 的记录。通过工具 ID 配对 Edit、Write、MultiEdit、NotebookEdit、前台 Bash 和 AskUserQuestion。工具失败不计为写入。仅保留问答和必要操作信息，不索引思考内容或完整工具输出。
-- **启发式提醒** 只反映日志，活动状态不是进程监控。「提问未答」表示没有看到匹配的回答。两个会话写过同一路径未必冲突。测试后同一测试目录下的写入会触发提示，无法判断测试实际覆盖范围。相同目录、命令和相同分支的后续结果可替代旧记录。只识别部分直接测试命令，如 `npm test`、`swift test`、`pytest`。复杂管道、Shell 写入、手动编辑、云端、子代理和缺失的日志可能被遗漏。没有提醒不代表通过验证。
-- **手动磁盘核对** 仅在你选择目录或主动重扫时读取常见源码和配置文件。跳过隐藏项、符号链接、云端占位文件及常见依赖和构建目录。最多遍历 30,000 项、摘要 4,000 个文件，每个最多 2 MB，共 128 MB。文件内容不保存，内存中的路径、时间和 SHA-256 摘要在清空或退出时释放。快照由逐文件读取构成，无法重建测试时的确切版本。修改时间变化也可能来自切换分支。
-- **本地数据** 应用不联网，索引在内存中。偏好设置保留星标、上次跳转 ID、窗口位置、阅读时间和经摘要处理的目录及提醒标识。系统负责剪贴板和快速查看。两种工具的内部格式可能变化，请勿上传私人数据库或日志。
+Codex uses read-only SQLite access to `~/.codex/state_5.sqlite` and optional `thread_history_1.sqlite`. Search includes first user messages and final replies. The board checks at most 160 recent file and command items per eligible session. Output inventory covers visible top-level entries under workspace `outputs/` within `~/Documents/Codex/`. Claude Code reads the last 1.5 MiB of up to 150 main transcripts in `~/.claude/projects/*/*.jsonl`, keeping up to 80 turns per transcript and skipping lines over 768 KiB. Absolute `CODEX_HOME` and `CLAUDE_CONFIG_DIR` overrides are supported.
 
-独立社区项目，与 OpenAI 和 Anthropic 无隶属关系。
+Findings depend on supported structured tool results and simple foreground test commands. Same-path writes can be intentional. A later write under a test directory may be unrelated. Session status comes from logs. Complex shell actions, manual edits, subagents, unsynced activity and older records may be missed. These signals cannot certify test coverage, process liveness or actual merge conflicts.
+
+Optional disk checks read source and configuration files under a folder you select. Retrace compares SHA-256 digests for up to 4,000 files of up to 2 MB each, 128 MB total. It skips hidden files, symbolic links and common build and dependency folders. Clear the in-memory snapshots manually or quit. File times cannot reconstruct a tested revision.
+
+No networking or API keys. In-memory indexes exclude reasoning and raw tool output from search. Preferences retain stars, last opened ID, window placement, checkpoint times and hashed workspace and finding identifiers. Check excerpts for private text and paths before copying. This independent project is unaffiliated with OpenAI or Anthropic. See [Contributing](CONTRIBUTING.md).

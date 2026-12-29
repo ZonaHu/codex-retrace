@@ -1,6 +1,26 @@
-# 更新日志 · Changelog
+# Changelog · 更新日志
 
 ## v3.0.0 — 2026-12-29
+
+Codex finished testing. Ten minutes later, Claude Code changed the same line. Retrace 3.0 shows both edits alongside the test run so you can decide what to review and rerun.
+
+[Try the English demo](https://zonahu.github.io/codex-retrace/en/#example) · [Read the guide](https://github.com/ZonaHu/codex-retrace#readme) · [简体中文](https://github.com/ZonaHu/codex-retrace/blob/main/docs/README.zh-CN.md)
+
+### What changed
+
+- Compare line ranges across supported patches and spot possible reversions.
+- Review writes during a test separately from changes after it finished. Reruns update the matching directory, branch and command.
+- Catch up across folders, compare two manual disk snapshots and prepare an editable Markdown checklist for your PR.
+
+Retrace runs offline. The app reads local records and never runs tests for you. Missing events can hide changes, and overlapping edits can be intentional.
+
+### Install or upgrade
+
+**Apple Silicon · macOS 14 or later · Simplified Chinese UI.** Copy unsaved drafts and quit the old version. Download the [ZIP](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) and [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/SHA256SUMS). Run `shasum -a 256 -c SHA256SUMS` in the download folder, unzip and drag 回线.app to Applications.
+
+This build is ad hoc signed. Apple has not notarized it and macOS may block it. [Build from source](https://github.com/ZonaHu/codex-retrace#install-or-upgrade).
+
+### 简体中文
 
 Codex 跑完测试，Claude Code 又改了同一行。回线 3.0 把补丁、测试和后续写入按时间排在一起，方便你在提交前决定先检查哪里、重跑哪些测试。
 
