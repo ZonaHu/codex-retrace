@@ -1,6 +1,11 @@
 import Foundation
 
 func verifyReview() throws {
+  precondition(Interface.usesEnglish("en-GB") && Interface.usesEnglish("fr-FR"))
+  precondition(!Interface.usesEnglish("zh-Hans-CN") && !Interface.usesEnglish("zh-TW"))
+  precondition(Interface.english == (CommandLine.arguments.last == "en"))
+  precondition(Scope.board.label == (Interface.english ? "Board" : "协作台"))
+  precondition(Finding.Reason.stale.rawValue == "测试后有改动")
   let root = "/demo"
   let path = root + "/map.swift"
   let base = Date(timeIntervalSince1970: 1_700_000_000)
@@ -52,6 +57,12 @@ func verifyReview() throws {
   let retested = desk([a, run(3, 2), run(8, 6)], [b])
   precondition(retested.tests.first?.state == .current && retested.tests.first?.runs.count == 2)
   precondition(retested.findings.count == 1)
+  let checklist = retested.report(seen: [])
+  precondition(checklist.contains(Interface.english ? "Line overlap" : "行段重叠"))
+  precondition(checklist.contains(Interface.english ? "No later edits" : "未见后续写入"))
+  precondition(
+    retested.tests[0].request(retested).contains(
+      Interface.english ? "Check the current branch" : "请复核当前分支"))
   let secret = "SECRET=yes swift test"
   let changed = desk(
     [a, run(3, 2), run(8, 6, secret)], [b, write(5, "", root + "/other.swift")], status: "question")
@@ -96,7 +107,11 @@ func verifyDisk(_ tmp: URL) throws {
   try Data("new".utf8).write(to: root.appendingPathComponent("feature.py"))
   let scan = try SourceSnapshot.scan(root, desk: root.path)
   let review = DiskReview(scan, previous: DiskReview(initial))
-  precondition(review.changes.count == 3 && review.changes.contains("内容改变 · file.swift"))
+  precondition(
+    review.changes.count == 3
+      && review.changes.contains(
+        Interface.english ? "Content changed · file.swift" : "内容改变 · file.swift")
+  )
   precondition(review.touched(after: time, within: root.path).count == 2)
   let run = Trace(id: "t", date: time, kind: .test(Check("swift test", cwd: root.path)!, true))
   let story = Story(

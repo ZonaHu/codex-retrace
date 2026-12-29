@@ -13,6 +13,7 @@ mkdir -p .build/cache
 out=".build/$name.app"
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
 cp Resources/{Coast.png,Mark.png,Icon.icns} "$out/Contents/Resources/"
+cp -R Resources/*.lproj "$out/Contents/Resources/"
 cp Resources/Info.plist "$out/Contents/"
 if [[ "$mode" == preview ]]; then
   plutil -replace CFBundleIdentifier -string local.retrace.preview "$out/Contents/Info.plist"

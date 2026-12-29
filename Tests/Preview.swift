@@ -9,7 +9,7 @@ func examples() -> Library {
       ["灯塔路线.pdf", "日落时刻表.csv", "沿岸风景.png", "步行笔记.md"]
     ),
     ("设计一套潮汐图标", "独立会话", "先画哪几种状态？", "用三条水平线表示水位，先做涨潮和退潮。", ["潮汐图标.zip", "图标说明.md"]),
-    ("给地图加一个离线模式", "map-kit", "没有信号时怎么显示地图？", "把最近查看的街区保存在本地。", []),
+    (tr("给地图加一个离线模式", "Add offline map support"), "map-kit", "没有信号时怎么显示地图？", "把最近查看的街区保存在本地。", []),
     ("整理旧书店的手写目录", "papertrail", "整理书架标签", "先按楼层和书架编号分组。", []),
     ("用一周记录一棵树", "field-notes", "从哪个角度拍摄？", "每天从同一扇窗前拍一张。", []),
     ("给鸟鸣录音标注时间", "独立会话", "标记布谷鸟的叫声", "在每段录音的开头标注拍摄时间。", ["清晨的鸟鸣.srt"]),
@@ -47,6 +47,9 @@ func verify(_ controller: Controller) {
   let m = controller.m
   let w = controller.window!
   controller.setupMenus()
+  precondition(w.title == (Interface.english ? "Retrace" : "回线"))
+  precondition(
+    controller.status.menu?.items.first?.title == (Interface.english ? "Show Retrace" : "打开回线"))
   DispatchQueue.main.asyncAfter(deadline: .now() + 9) { exit(3) }
   m.library = examples()
   m.change(.all)
@@ -131,7 +134,8 @@ func verify(_ controller: Controller) {
                 activity: Activity(status: "completed", branch: "main", events: items))
             }
             let one = sample(
-              "a", "给地图加一个离线模式", .codex, 720, "已加入离线缓存。地图库测试通过。",
+              "a", tr("给地图加一个离线模式", "Add offline map support"), .codex, 720,
+              tr("已加入离线缓存。地图库测试通过。", "Added offline caching. Map tests passed."),
               [
                 Trace(
                   id: "a1", date: now.addingTimeInterval(-910), kind: .write(path),
@@ -141,13 +145,30 @@ func verify(_ controller: Controller) {
                   began: now.addingTimeInterval(-786)),
               ])
             let two = sample(
-              "claude:b", "修复离线时重复加载地图的问题", .claude, 90, "现在离线时会先读本地缓存，网络恢复后再更新地图。",
+              "claude:b", tr("修复离线时重复加载地图的问题", "Fix repeated map loads while offline"), .claude, 90,
+              tr(
+                "现在离线时会先读本地缓存，网络恢复后再更新地图。",
+                "Read the cache first and refresh when connectivity returns."),
               [
                 Trace(
                   id: "b1", date: now.addingTimeInterval(-112), kind: .write(path),
                   patch: Patch.unified("@@ -42 +42 @@\n-cache\n+fixed"))
               ])
             var lib = examples()
+            if Interface.english {
+              // Fictional English board data. Search tests above intentionally use mixed languages.
+              lib.stories = lib.stories.enumerated().map { i, story in
+                let titles = [
+                  "Plan a lighthouse walk", "Design tide icons", "Offline maps",
+                  "Index a bookstore", "Track a tree for a week", "Label bird calls",
+                  "Map water fountains", "Name an exhibition", "Lay out a field guide",
+                  "Check the gallery route", "Pick a birdwatching site",
+                ]
+                return Story(
+                  id: story.id, title: titles[i], cwd: story.cwd, date: story.date,
+                  archived: story.archived, messages: [], files: story.files)
+              }
+            }
             lib.stories.removeAll { $0.cwd == folder }
             lib.stories += [one, two]
             m.visits = [:]

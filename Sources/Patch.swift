@@ -105,7 +105,7 @@ struct Patch {
 struct SharedFile: Identifiable {
   let id: String, history: [Record]
   let finding: Finding?
-  var label: String { finding?.reason.rawValue ?? "记录行段分开" }
+  var label: String { finding?.reason.label ?? tr("记录行段分开", "Separate lines") }
 
   // Replay edits in log order. A location from a previous version is shifted by
   // intervening edits. Missing evidence invalidates coordinates, never implies safety.
@@ -149,8 +149,19 @@ struct SharedFile: Identifiable {
               let reason: Finding.Reason = undo ? .reverted : .intersect
               let note =
                 undo
-                ? "后一次补丁把这段内容改回了原样。请确认回退是否符合预期。"
-                : (exact ? "后一次补丁替换了前一次写入的内容，请检查两次修改是否都保留了。" : "两次补丁涉及同一行段，行号按已知修改推算。请对照两边的意图。")
+                ? tr(
+                  "后一次补丁把这段内容改回了原样。请确认回退是否符合预期。",
+                  "A later patch restored the original text. Check whether the revert was intentional."
+                )
+                : (exact
+                  ? tr(
+                    "后一次补丁替换了前一次写入的内容，请检查两次修改是否都保留了。",
+                    "A later patch replaced an earlier edit. Check that both intended changes survived."
+                  )
+                  : tr(
+                    "两次补丁涉及同一行段，行号按已知修改推算。请对照两边的意图。",
+                    "These patches touch the same lines. Positions are estimates based on recorded edits. Compare both changes."
+                  ))
               if strong == nil || reason.priority <= strong!.reason.priority {
                 strong = Finding(
                   reason: reason, title: title, note: note,
@@ -175,7 +186,10 @@ struct SharedFile: Identifiable {
     {
       finding = Finding(
         reason: .overlap, title: title,
-        note: "同一文件有多个会话写入。补丁、分支或顺序证据不足，无法可靠比较行段。",
+        note: tr(
+          "同一文件有多个会话写入。补丁、分支或顺序证据不足，无法可靠比较行段。",
+          "Multiple sessions wrote this file. Incomplete patch, branch or timing data prevents a reliable line comparison."
+        ),
         source: last.story, records: [other, last])
     } else {
       finding = nil

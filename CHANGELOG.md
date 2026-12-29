@@ -1,5 +1,25 @@
 # Changelog · 更新日志
 
+## v3.1.0 — 2026-12-29
+
+Retrace now supports English and Simplified Chinese. Download the DMG, drag the app onto Applications and open it from there. If you're upgrading, copy any drafts you want to keep before quitting the old app.
+
+### ✨ Highlights
+
+- **Language** follows your Mac by default. To switch, choose **Language / 语言** in the app menu, then quit and reopen Retrace. Menus, alerts, handoffs and PR checklists use your choice. Original conversations and filenames stay unchanged.
+- **Installation** now includes a drag-and-drop DMG and a [local build and install command](https://github.com/ZonaHu/codex-retrace/tree/v3.1.0#install-from-source).
+- **First session** guidance helps you get started with either Claude Code or Codex. Press **⌘1** for the board and **⌘R** to refresh.
+
+Requires an Apple Silicon Mac running macOS 14 or later. The prebuilt app is ad hoc signed and has not been notarized by Apple. macOS may block it. To verify the disk image, download SHA256SUMS into the same folder and run `shasum -a 256 -c SHA256SUMS`.
+
+### 简体中文
+
+回线新增中英文界面，默认跟随系统。可在应用菜单「Language / 语言」中切换，退出并重新打开后生效。升级前请先复制需要保留的临时草稿并退出旧版。
+
+打开 DMG，将回线拖入「应用程序」，也可[从源码安装](https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/docs/README.zh-CN.md)。需要 Apple 芯片和 macOS 14 及以上版本。预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。
+
+[Full changelog](https://github.com/ZonaHu/codex-retrace/compare/v3.0.0...v3.1.0)
+
 ## v3.0.0 — 2026-12-29
 
 Codex finished testing. Ten minutes later, Claude Code changed the same line. Retrace 3.0 shows both edits alongside the test run so you can decide what to review and rerun.

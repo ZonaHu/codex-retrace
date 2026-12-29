@@ -118,9 +118,10 @@ struct DiskReview {
     return paths.sorted().compactMap { p in
       let label: String
       switch (initial.entries[p], latest.entries[p]) {
-      case (nil, .some): label = initial.partial ? "首次读到" : "新增"
-      case (.some, nil): label = latest.partial ? "未读到" : "移除"
-      case (let old?, let new?) where old.digest != new.digest: label = "内容改变"
+      case (nil, .some): label = initial.partial ? tr("首次读到", "First seen") : tr("新增", "Added")
+      case (.some, nil): label = latest.partial ? tr("未读到", "Not found") : tr("移除", "Removed")
+      case (let old?, let new?) where old.digest != new.digest:
+        label = tr("内容改变", "Content changed")
       default: return nil
       }
       return label + " · " + String(p.dropFirst(latest.root.path.count + 1))
@@ -144,16 +145,28 @@ struct DiskReview {
   }
   func summary(_ desk: Desk) -> String {
     var lines = [
-      "\n\n**磁盘核对 · \(stamp(latest.date)) · \(latest.entries.count) 个源码和配置文件**",
-      "仅比较文件时间与命令启动时间，不能证明测试覆盖或识别作者。",
+      tr(
+        "\n\n**磁盘核对 · \(stamp(latest.date)) · \(latest.entries.count) 个源码和配置文件**",
+        "\n\n**Disk check · \(stamp(latest.date)) · \(latest.entries.count) source and config files**"
+      ),
+      tr(
+        "仅比较文件时间与命令启动时间，不能证明测试覆盖或识别作者。",
+        "File times are compared with command start times. They cannot establish authorship or test coverage."
+      ),
     ]
-    if latest.partial { lines.append("扫描不完整。") }
-    if initial.date != latest.date { lines.append("与首次快照相比有 \(changes.count) 项变化。") }
+    if latest.partial { lines.append(tr("扫描不完整。", "Scan incomplete.")) }
+    if initial.date != latest.date {
+      lines.append(
+        tr("与首次快照相比有 \(changes.count) 项变化。", "Changes since the first snapshot: \(changes.count)."))
+    }
     for (test, paths) in comparisons(desk) where !paths.isEmpty {
       lines.append(
-        "- [ ] \(test.name) · \(stamp(test.row.trace.date)) · 启动后有 \(paths.count) 个文件的修改时间更新")
+        tr(
+          "- [ ] \(test.name) · \(stamp(test.row.trace.date)) · 启动后有 \(paths.count) 个文件的修改时间更新",
+          "- [ ] \(test.name) · \(stamp(test.row.trace.date)) · Files with newer timestamps since launch: \(paths.count)"
+        ))
       lines += paths.prefix(20).map { "  - `\(desk.relative($0))`" }
-      if paths.count > 20 { lines.append("  - 仅列前 20 项") }
+      if paths.count > 20 { lines.append(tr("  - 仅列前 20 项", "  - First 20 only")) }
     }
     return lines.joined(separator: "\n")
   }

@@ -1,6 +1,6 @@
 # Retrace for macOS
 
-[English demo](https://zonahu.github.io/codex-retrace/en/#example) · [Download v3.0.0](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0) · [简体中文](docs/README.zh-CN.md) · [MIT](LICENSE)
+[English demo](https://zonahu.github.io/codex-retrace/en/#example) · [**Download for Mac · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg) · [简体中文](docs/README.zh-CN.md) · [MIT](LICENSE)
 
 **What changed after the tests passed?** Retrace puts local Claude Code and Codex sessions, patches and test runs on one timeline per working directory. Use it with either tool or both. It runs offline without a plug-in, account or API key.
 
@@ -12,45 +12,44 @@
 
 There are two things to check. Does the second edit preserve the first fix? Does the new code still pass? [Simulate a rerun](https://zonahu.github.io/codex-retrace/en/#example) to see why a passing test leaves the first question open.
 
-**Apple Silicon · macOS 14+ · Simplified Chinese interface.** The English demo runs in your browser without installing the app.
+**Apple Silicon · macOS 14+ · English and Simplified Chinese.** The English demo runs in your browser without installing the app.
 
-**Trying it on your own repo?** Press **⌘1**, select a folder, open **测试** (Tests), and compare the last test with the edits that followed. [Tell us about one useful or noisy alert](https://github.com/ZonaHu/codex-retrace/issues/1) without sharing code or logs. If Retrace helped you catch a change, consider starring the project on GitHub.
+**Trying it on your own repo?** Press **⌘1**, select a folder, open **Tests**, and compare the last test with the edits that followed. [Tell us about one useful or noisy alert](https://github.com/ZonaHu/codex-retrace/issues/1) without sharing code or logs. If Retrace helped you catch a change, consider starring the project on GitHub.
 
-![Retrace showing the two edits and the test result in a fictional project](docs/board.png)
+![Retrace showing the two edits and the test result in a fictional project](docs/board-en.png)
 
 ## Install or upgrade
 
-1. Copy any unsaved drafts and quit the previous version. Your existing agent history stays in place.
-2. Download the [arm64 ZIP](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) and [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/SHA256SUMS) into the same folder. Run `shasum -a 256 -c SHA256SUMS` there.
-3. Unzip and drag **回线.app** to Applications. Complete a local session in either tool, then open Retrace. Press **⌘1** for the board and **⌘R** to refresh.
+1. [Download the DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg). If upgrading, copy any drafts you want to keep and quit the old app.
+2. Open the disk image and drag **Retrace** (回线.app) onto **Applications**. Replace the old copy if prompted. Eject the image and open Retrace from Applications.
+3. Complete one local session with either tool. Press **⌘1** for the board and **⌘R** to refresh.
 
-The download is ad hoc signed. Apple has not notarized it, so macOS may block it.
+**Language** follows your Mac by default. Choose **Retrace → Language / 语言 → English** or **简体中文**, then quit and reopen. Session text and filenames stay in their original language.
 
-<details>
-<summary>Build v3.0.0 from source with Xcode and the macOS SDK</summary>
+The app is ad hoc signed and has not been notarized by Apple. macOS may block the download from opening. To check the file, save [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/SHA256SUMS) beside the DMG and run `shasum -a 256 -c SHA256SUMS` in that folder.
+
+### Install from source
+
+With Git and Xcode or its Command Line Tools installed, review [install.sh](install.sh) and [build.sh](build.sh), then run this in a fresh directory.
 
 ```sh
-git clone --branch v3.0.0 https://github.com/ZonaHu/codex-retrace.git
-cd codex-retrace
-bash test.sh
-bash build.sh
-open .build/回线.app
+git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.1 && bash retrace-3.1/install.sh
 ```
 
-</details>
+The script builds locally, verifies the signature and opens the installed app. It uses `~/Applications` if `/Applications` is not writable. For upgrades, it reveals the new build in Finder so you can replace the existing copy yourself.
 
-## A quick guide to the Chinese interface
+## Quick guide
 
 | Goal | Control | What to look for |
 | --- | --- | --- |
-| Catch up after a break | 离开之后 | Questions, failures and edits since your bookmark or last visit. Choose 近 24 小时 for the past day. |
-| Compare edits | 共改 | Overlapping lines, possible reversions and links back to each session. |
-| Check a test result | 测试 | Writes during and after a run. Copy a rerun request to use in your own tool. |
-| Check changes outside the log | 磁盘 | Select a folder to inspect file times. Scan again to compare content digests with the initial snapshot. |
-| Prepare a pull request | PR 清单 | Edit a Markdown checklist. Review the relative filenames before sharing. |
-| Hand work to another session | 交接 | Select the sessions and recipient tool. Check the excerpts and paths before copying. |
+| Catch up after a break | Catch up | Questions, failures and edits since your bookmark or last visit. Choose Last 24 hours for the past day. |
+| Compare edits | Overlap | Overlapping lines, possible reversions and links back to each session. |
+| Check a test result | Tests | Writes during and after a run. Copy a rerun request to use in your own tool. |
+| Check changes outside the log | Disk | Select a folder to inspect file times. Scan again to compare content digests with the initial snapshot. |
+| Prepare a pull request | PR checklist | Edit a Markdown checklist. Review the relative filenames before sharing. |
+| Hand work to another session | Handoff | Select the sessions and recipient tool. Check the excerpts and paths before copying. |
 
-The board shows the last seven days of active, unarchived main sessions. Choose 双端 to see directories shared by both tools. Use 记住进度 to bookmark a directory and 有更新 to find later activity. 已核对 dismisses a finding and can be undone. The visible board refreshes about every 20 seconds.
+The board shows the last seven days of active, unarchived main sessions. Choose **Both** to see directories shared by both tools. Use **Bookmark** to bookmark a directory and **New** to find later activity. **Mark reviewed** dismisses a finding and can be undone. The visible board refreshes about every 20 seconds.
 
 **⌘K** searches local sessions, answers, pinyin titles and paths. Return opens Codex or copies a Claude Code resume command. Drop a file onto the window to find recorded writes, workspace outputs or filename matches. Use ⊕ to collect excerpts. Control Option Space toggles the window when available.
 
@@ -62,11 +61,11 @@ No. Use your existing tools. The app reads history and prepares editable text fo
 
 **How does it flag overlapping edits?**
 
-共改 replays supported patches and adjusts line positions after insertions or deletions. Exact inverse replacements can indicate a revert. Missing patch data can reduce a finding to a shared path. Separate worktrees stay separate.
+Overlap replays supported patches and adjusts line positions after insertions or deletions. Exact inverse replacements can indicate a revert. Missing patch data can reduce a finding to a shared path. Separate worktrees stay separate.
 
 **When should I rerun a test?**
 
-测试 groups runs by directory, recorded branch and command. Review writes during and after a successful run. A new run updates only its group. Check the current diff and your CI results. [Synthetic regression cases](Tests/ReviewTests.swift) demonstrate the boundaries.
+The Tests tab groups runs by directory, recorded branch and command. Review writes during and after a successful run. A new run updates only its group. Check the current diff and your CI results. [Synthetic regression cases](Tests/ReviewTests.swift) demonstrate the boundaries.
 
 ## Evidence and privacy
 

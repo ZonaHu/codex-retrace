@@ -4,7 +4,7 @@ import SwiftUI
 struct Detail: View {
   let hit: Hit
   @EnvironmentObject var m: Model
-  @State var kind = "全部"
+  @State var kind = tr("全部", "All")
   @State var showAll = false
   @State var limit = 20
   var s: Story { hit.story }
@@ -22,11 +22,14 @@ struct Detail: View {
         HStack(spacing: 6) {
           Glyph(s.archived ? "archivebox" : "folder", 12, .teal)
           Text(s.agent.rawValue + " · " + s.project).lineLimit(1)
-          if s.archived { Text("· 已归档") }
+          if s.archived { Text(tr("· 已归档", "· Archived")) }
         }.font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.teal)
         Text(verbatim: s.title).font(.system(size: 22, weight: .bold)).lineSpacing(1).lineLimit(2)
           .minimumScaleFactor(0.83).help(s.title).textSelection(.enabled)
-        Text(stamp(s.date, "yyyy.MM.dd  HH:mm") + "   ·   \(s.messages.count) 轮对话").font(
+        Text(
+          stamp(s.date, "yyyy.MM.dd  HH:mm")
+            + tr("   ·   \(s.messages.count) 轮对话", "   ·   Turns: \(s.messages.count)")
+        ).font(
           .system(size: 12, weight: .medium)
         ).foregroundStyle(Color.muted)
       }.padding(.leading, 22).frame(maxWidth: .infinity, alignment: .leading)
@@ -48,17 +51,23 @@ struct Detail: View {
     let added = m.clips.contains { $0.id == clip.id }
     return HStack(spacing: 8) {
       Action("arrow.up.right", s.resumeLabel, true) { m.resume(s) }
-      Action(added ? "checkmark" : "plus", added ? "已加入接力笺" : "加入接力笺") { m.toggle(clip) }.help(
-        "加入命中的一轮或最近有回复的一轮")
+      Action(
+        added ? "checkmark" : "plus", added ? tr("已加入接力笺", "In notes") : tr("加入接力笺", "Add to notes")
+      ) { m.toggle(clip) }.help(
+        tr("加入命中的一轮或最近有回复的一轮", "Add the matching turn or the latest answered turn"))
       Spacer(minLength: 0)
-      Tool(starred ? "star.fill" : "star", "切换星标", starred ? .orange : .muted) { m.star(s.id) }
-      Tool("folder", "在访达中显示工作目录") { m.reveal(s.folder) }
+      Tool(starred ? "star.fill" : "star", tr("切换星标", "Toggle star"), starred ? .orange : .muted) {
+        m.star(s.id)
+      }
+      Tool("folder", tr("在访达中显示工作目录", "Reveal working folder in Finder")) { m.reveal(s.folder) }
       Menu {
-        Button("复制会话 ID") { m.copy(s.rawID) }
-        if s.agent == .codex { Button("复制会话链接") { m.copy(s.link) } }
-        Button("复制工作目录") { m.copy(s.cwd) }
+        Button(tr("复制会话 ID", "Copy session ID")) { m.copy(s.rawID) }
+        if s.agent == .codex { Button(tr("复制会话链接", "Copy session link")) { m.copy(s.link) } }
+        Button(tr("复制工作目录", "Copy working folder")) { m.copy(s.cwd) }
         if !s.files.isEmpty {
-          Button("显示成果目录") { m.reveal(s.folder.appendingPathComponent("outputs")) }
+          Button(tr("显示成果目录", "Reveal outputs folder")) {
+            m.reveal(s.folder.appendingPathComponent("outputs"))
+          }
         }
       } label: {
         Glyph("ellipsis.circle", 16).frame(width: 24, height: 29)
@@ -74,7 +83,7 @@ struct Detail: View {
           m.page = p
         } label: {
           HStack(spacing: 5) {
-            Text(p.rawValue).font(.system(size: 14, weight: .semibold))
+            Text(p.label).font(.system(size: 14, weight: .semibold))
             Text("\(count)").font(.system(size: 11, weight: .medium, design: .rounded)).padding(
               .horizontal, 5
             ).padding(.vertical, 2).background(
@@ -105,29 +114,36 @@ struct Detail: View {
           "mp3", "m4a", "wav", "srt",
         ].contains(f.ext)
       {
-        Tool("eye", "快速查看") { Previewer.shared.show(f.url) }
+        Tool("eye", tr("快速查看", "Quick Look")) { Previewer.shared.show(f.url) }
       }
-      Tool("folder", "在访达中显示") { m.reveal(f.url) }
+      Tool("folder", tr("在访达中显示", "Reveal in Finder")) { m.reveal(f.url) }
       Tool(
         m.clips.contains { $0.id == clip.id } ? "checkmark.circle.fill" : "plus.circle",
-        "在接力笺中添加或移除此路径", .teal
+        tr("在接力笺中添加或移除此路径", "Add or remove this path from notes"), .teal
       ) { m.toggle(clip) }
     }.padding(.horizontal, 11).padding(.vertical, 10).background(
       hit.file == f.name ? Color.mist : Color(0xf7f8f5), in: RoundedRectangle(cornerRadius: 10)
     ).contentShape(Rectangle())
       .help(f.name).contextMenu {
-        Button("在访达中显示") { m.reveal(f.url) }
-        Button("复制路径") { m.copy(f.id) }
+        Button(tr("在访达中显示", "Reveal in Finder")) { m.reveal(f.url) }
+        Button(tr("复制路径", "Copy path")) { m.copy(f.id) }
       }.onDrag { NSItemProvider(object: f.url as NSURL) }
   }
   @ViewBuilder var files: some View {
     if s.files.isEmpty {
-      empty("没有可列出的本地成果", "仅列出 Documents/Codex 工作目录下 outputs 的第一层内容。")
+      empty(
+        tr("没有可列出的本地成果", "No local outputs to show"),
+        tr(
+          "仅列出 Documents/Codex 工作目录下 outputs 的第一层内容。",
+          "Only top-level outputs in Documents/Codex workspaces are listed."))
     } else {
-      let categories = ["全部", "应用", "文档", "影音", "图片", "文件夹", "其他"].filter { k in
-        k == "全部" || s.files.contains { $0.kind == k }
+      let categories = [
+        tr("全部", "All"), tr("应用", "Apps"), tr("文档", "Docs"), tr("影音", "Media"), tr("图片", "Images"),
+        tr("文件夹", "Folders"), tr("其他", "Other"),
+      ].filter { k in
+        k == tr("全部", "All") || s.files.contains { $0.kind == k }
       }
-      let fs = s.files.filter { kind == "全部" || $0.kind == kind }.sorted { a, b in
+      let fs = s.files.filter { kind == tr("全部", "All") || $0.kind == kind }.sorted { a, b in
         if a.name == hit.file || b.name == hit.file {
           return a.name == hit.file && b.name != hit.file
         }
@@ -136,11 +152,13 @@ struct Detail: View {
         return x && !y
       }
       HStack {
-        Text("工作目录中的成果").font(.system(size: 12)).foregroundStyle(Color.muted)
+        Text(tr("工作目录中的成果", "Outputs")).font(.system(size: 12)).foregroundStyle(Color.muted)
         Spacer()
         Picker("", selection: $kind) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
           .labelsHidden().fixedSize()
-        Tool("folder", "显示全部成果") { m.reveal(s.folder.appendingPathComponent("outputs")) }
+        Tool("folder", tr("显示全部成果", "Show all outputs")) {
+          m.reveal(s.folder.appendingPathComponent("outputs"))
+        }
       }
       ForEach(fs) { f in fileRow(f) }
     }
@@ -163,19 +181,29 @@ struct Detail: View {
           Glyph("shippingbox", 14, .orange)
           Text(f.name).lineLimit(1).truncationMode(.middle)
           Spacer()
-          Text("查看 \(s.files.count) 个成果").foregroundStyle(Color.teal).fixedSize()
+          Text(tr("查看 \(s.files.count) 个成果", "View outputs (\(s.files.count))")).foregroundStyle(
+            Color.teal
+          ).fixedSize()
           Glyph("chevron.right", 10, .teal)
         }.font(.system(size: 12, weight: .medium)).padding(12).background(
           Color(0xf8f6ed), in: RoundedRectangle(cornerRadius: 9))
       }.buttonStyle(.plain).padding(.bottom, 5)
     }
     let items = messages
-    if items.isEmpty { empty("本机没有对话内容", "请从原工具查看完整历史。") }
+    if items.isEmpty {
+      empty(
+        tr("本机没有对话内容", "No conversation saved locally"),
+        tr("请从原工具查看完整历史。", "Open the original tool for the full history."))
+    }
     if !m.searchTerms.isEmpty && (items.count < s.messages.count || showAll) {
       HStack {
-        Text(showAll ? "最近的对话在前" : "命中 \(items.count) 轮").foregroundStyle(Color.muted)
+        Text(
+          showAll
+            ? tr("最近的对话在前", "Newest first")
+            : tr("命中 \(items.count) 轮", "Matching turns: \(items.count)")
+        ).foregroundStyle(Color.muted)
         Spacer()
-        Button(showAll ? "只看命中" : "查看全部对话") {
+        Button(showAll ? tr("只看命中", "Matches only") : tr("查看全部对话", "All turns")) {
           showAll.toggle()
           limit = 20
         }.buttonStyle(.plain).foregroundStyle(Color.teal)
@@ -184,7 +212,9 @@ struct Detail: View {
     ForEach(items.prefix(limit)) { t in
       TurnCard(s: s, t: t)
     }
-    if items.count > limit { Action("arrow.down", "再看 20 轮") { limit += 20 }.padding(10) }
+    if items.count > limit {
+      Action("arrow.down", tr("再看 20 轮", "Show 20 more")) { limit += 20 }.padding(10)
+    }
   }
   var body: some View {
     let links = s.related(in: m.library.stories)
@@ -199,7 +229,13 @@ struct Detail: View {
           case .files: files
           case .timeline: timeline
           case .related:
-            if links.isEmpty { empty("还没找到关联会话", "同一工作目录、会话 ID 和工作目录引用会出现在这里。") }
+            if links.isEmpty {
+              empty(
+                tr("还没找到关联会话", "No related sessions yet"),
+                tr(
+                  "同一工作目录、会话 ID 和工作目录引用会出现在这里。",
+                  "Look here for shared working folders and references to session IDs or folders."))
+            }
             ForEach(links, id: \.0.id) { entry in
               Button {
                 m.jump(entry.0)
@@ -232,11 +268,16 @@ struct TurnCard: View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 7) {
         Glyph("clock", 11)
-        Text(stamp(t.date, "M 月 d 日  HH:mm")).font(.system(size: 11, weight: .medium))
-          .foregroundStyle(Color.muted)
+        Text(stamp(t.date, tr("M 月 d 日  HH:mm", "MMM d, HH:mm"))).font(
+          .system(size: 11, weight: .medium)
+        )
+        .foregroundStyle(Color.muted)
         Spacer()
-        Tool("doc.on.doc", "复制这轮问答") { m.copy(t.ask + "\n\n" + t.answer) }
-        Tool(included ? "checkmark.circle.fill" : "plus.circle", "将这一轮加入或移出接力笺", .teal) {
+        Tool("doc.on.doc", tr("复制这轮问答", "Copy this turn")) { m.copy(t.ask + "\n\n" + t.answer) }
+        Tool(
+          included ? "checkmark.circle.fill" : "plus.circle",
+          tr("将这一轮加入或移出接力笺", "Add or remove this turn from notes"), .teal
+        ) {
           m.toggle(clip)
         }
       }
@@ -273,7 +314,7 @@ struct TurnCard: View {
           expanded.toggle()
         } label: {
           HStack(spacing: 5) {
-            Text(expanded ? "收起" : "展开原文")
+            Text(expanded ? tr("收起", "Collapse") : tr("展开原文", "Show more"))
             Glyph(expanded ? "chevron.up" : "chevron.down", 10, .teal)
           }
           .foregroundStyle(Color.teal).font(.system(size: 12, weight: .semibold))

@@ -11,10 +11,13 @@ bash test.sh
 bash build.sh
 ```
 
-The first command runs headless tests against temporary SQLite and JSONL fixtures. The second compiles the release app and verifies its ad hoc signature. Pull requests run the same commands. Keep new database access read-only and add fixtures for missing columns or optional tables. Never migrate the user's database.
+The first command runs headless tests in English and Simplified Chinese against temporary SQLite and JSONL fixtures. The second compiles the release app and verifies its ad hoc signature. Pull requests run the same commands. Keep new database access read-only and add fixtures for missing columns or optional tables. Never migrate the user's database.
+
+Run `bash package.sh` after a release build to create and verify the DMG and SHA256SUMS in `.build/`.
 
 ## Project layout
 
+- `Sources/Language.swift` resolves the interface language once per launch. Keep persisted keys independent of localized labels.
 - `Sources/Library.swift` reads SQLite, lists files and ranks search results.
 - `Sources/Readers.swift`, `Activity.swift` and `Board.swift` load agent records, correlate evidence and render the workspace board.
 - `Sources/Patch.swift` replays changed ranges. `Review.swift` groups test evidence and produces catch-up and PR summaries. `DiskReview.swift` and `DiskPanel.swift` support explicit local snapshots. See `Tests/ReviewTests.swift` for synthetic replay and privacy checks.
@@ -29,7 +32,8 @@ On a Mac with a graphical session, run
 
 ```sh
 bash build.sh preview
-.build/RetracePreview.app/Contents/MacOS/Retrace
+.build/RetracePreview.app/Contents/MacOS/Retrace -RetraceLanguage en
+.build/RetracePreview.app/Contents/MacOS/Retrace -RetraceLanguage zh-Hans
 ```
 
-The preview target uses its own bundle identifier, disables library refresh, renders two test windows and exits. Review `.build/board.png` before replacing `docs/board.png`. Keep user data and local build output out of Git.
+The preview target uses its own bundle identifier, disables library refresh, renders two test windows and exits. Review `.build/board.png` after each run before replacing `docs/board-en.png` or `docs/board.png`. Keep user data and local build output out of Git.

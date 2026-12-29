@@ -40,10 +40,10 @@ extension String {
           }
           return []
         }.joined(separator: " · ")
-        return s.isEmpty ? "补充了选择" : s
+        return s.isEmpty ? tr("补充了选择", "Selection updated") : s
       }
     }
-    if hasPrefix("<turn_aborted>") { return "已中断" }
+    if hasPrefix("<turn_aborted>") { return tr("已中断", "Interrupted") }
     return trim
   }
 }
@@ -92,10 +92,10 @@ struct Exchange: Identifiable {
   }
   var fallback: String {
     switch status {
-    case "inProgress": return "这轮还没有最终回复"
-    case "interrupted": return "这轮已中断"
-    case "failed": return "这轮未能完成"
-    default: return "本机没有这轮的最终回复"
+    case "inProgress": return tr("这轮还没有最终回复", "No final reply yet")
+    case "interrupted": return tr("这轮已中断", "This turn was interrupted")
+    case "failed": return tr("这轮未能完成", "This turn failed")
+    default: return tr("本机没有这轮的最终回复", "No final reply stored on this Mac")
     }
   }
 }
@@ -106,11 +106,11 @@ struct Product: Identifiable {
   var ext: String { url.pathExtension.lowercased() }
   var kind: String {
     switch ext {
-    case "app": return "应用"
-    case "mp4", "mov", "m4v", "mp3", "wav", "m4a", "webm": return "影音"
-    case "png", "heic", "jpg", "jpeg", "gif", "webp", "svg": return "图片"
-    case "md", "txt", "docx", "pdf", "xlsx", "csv", "pages", "pptx", "srt": return "文档"
-    default: return directory ? "文件夹" : "其他"
+    case "app": return tr("应用", "Apps")
+    case "mp4", "mov", "m4v", "mp3", "wav", "m4a", "webm": return tr("影音", "Media")
+    case "png", "heic", "jpg", "jpeg", "gif", "webp", "svg": return tr("图片", "Images")
+    case "md", "txt", "docx", "pdf", "xlsx", "csv", "pages", "pptx", "srt": return tr("文档", "Docs")
+    default: return directory ? tr("文件夹", "Folders") : tr("其他", "Other")
     }
   }
   var size: String {
@@ -120,7 +120,9 @@ struct Product: Identifiable {
 struct Story: Identifiable {
   let agent: Agent, activity: Activity
   var rawID: String { agent == .claude ? String(id.dropFirst(7)) : id }
-  var resumeLabel: String { agent == .claude ? "复制续接命令" : "在 Codex 打开" }
+  var resumeLabel: String {
+    agent == .claude ? tr("复制续接命令", "Copy resume command") : tr("在 Codex 打开", "Open in Codex")
+  }
   var resumeCommand: String? {
     guard agent == .claude, UUID(uuidString: rawID) != nil, cwd.hasPrefix("/"),
       cwd.rangeOfCharacter(from: .controlCharacters) == nil
@@ -131,6 +133,7 @@ struct Story: Identifiable {
 
   let id: String, title: String, cwd: String, date: Date, archived: Bool, messages: [Exchange],
     files: [Product]
+  let standalone: Bool
   let project: String, blurb: String, meta: String, body: String, fileIndex: String,
     phonetic: String
   init(
@@ -147,9 +150,10 @@ struct Story: Identifiable {
     self.messages = messages
     self.files = files
     let component = URL(fileURLWithPath: cwd).lastPathComponent
+    standalone = cwd.hasPrefix(home.path + "/Documents/Codex/")
     project =
-      cwd.hasPrefix(home.path + "/Documents/Codex/")
-      ? "独立会话" : (component.isEmpty ? "本机" : component)
+      standalone
+      ? tr("独立会话", "Standalone") : (component.isEmpty ? tr("本机", "Local") : component)
     blurb =
       messages.first(where: { !$0.answer.isEmpty })?.answer.line ?? messages.first?.ask.line ?? ""
     meta =
@@ -174,16 +178,19 @@ struct Story: Identifiable {
       if other.body.has(rawID) || body.has(other.rawID) || other.cwd.has(rawID)
         || cwd.has(other.rawID)
       {
-        return (other, "引用会话 ID")
+        return (other, tr("引用会话 ID", "References session ID"))
       }
-      if cwd == other.cwd { return (other, "同一工作目录") }
-      if project == "独立会话", other.project == "独立会话",
+      if cwd == other.cwd { return (other, tr("同一工作目录", "Same working folder")) }
+      if standalone, other.standalone,
         body.has(other.cwd.key) || other.body.has(cwd.key)
       {
-        return (other, "提到工作目录")
+        return (other, tr("提到工作目录", "Mentions working folder"))
       }
       return nil
-    }.sorted { a, b in (a.1 == "同一工作目录" ? 1 : 0) < (b.1 == "同一工作目录" ? 1 : 0) }
+    }.sorted { a, b in
+      (a.1 == tr("同一工作目录", "Same working folder") ? 1 : 0)
+        < (b.1 == tr("同一工作目录", "Same working folder") ? 1 : 0)
+    }
   }
 }
 struct Hit: Identifiable {
@@ -340,7 +347,8 @@ struct Library {
       activity.branch = r[8]
       result.stories.append(
         Story(
-          id: id, title: title.isEmpty ? "未命名会话" : title, cwd: cwd, date: date,
+          id: id, title: title.isEmpty ? tr("未命名会话", "Untitled session") : title, cwd: cwd,
+          date: date,
           archived: r[4] == "1", messages: turns, files: files(cwd), activity: activity))
     }
     return result

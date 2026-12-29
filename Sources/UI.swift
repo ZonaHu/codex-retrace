@@ -118,27 +118,35 @@ struct Rail: View {
       HStack(spacing: 9) {
         Image(nsImage: mark).resizable().frame(width: 42, height: 42)
         VStack(alignment: .leading, spacing: 2) {
-          Text("回线").font(.system(size: 20, weight: .bold)).tracking(2)
-          Text("RETRACE  3.0").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(2.1)
+          Text(tr("回线", "Retrace")).font(.system(size: 20, weight: .bold)).tracking(2)
+          Text(tr("RETRACE  3.1", "VERSION  3.1")).font(
+            .system(size: 9, weight: .bold, design: .rounded)
+          ).tracking(2.1)
             .foregroundStyle(Color.muted)
         }
       }.padding(.leading, 5).padding(.top, 40).padding(.bottom, 23)
-      item(.board, "square.grid.2x2", "协作台", m.desks.count)
-      item(.all, "tray.full", "全部会话", stories.count)
+      item(.board, "square.grid.2x2", tr("协作台", "Board"), m.desks.count)
+      item(.all, "tray.full", tr("全部会话", "All sessions"), stories.count)
       item(.agent(.codex), "terminal", "Codex", stories.filter { $0.agent == .codex }.count)
       item(.agent(.claude), "sun.max", "Claude Code", stories.filter { $0.agent == .claude }.count)
-      item(.products, "shippingbox", "有成果", stories.filter { !$0.files.isEmpty }.count)
-      item(.starred, "star", "我的星标", stories.filter { m.stars.contains($0.id) }.count)
-      item(.archived, "archivebox", "已归档", stories.filter(\.archived).count)
+      item(
+        .products, "shippingbox", tr("有成果", "Outputs"), stories.filter { !$0.files.isEmpty }.count)
+      item(
+        .starred, "star", tr("我的星标", "Starred"), stories.filter { m.stars.contains($0.id) }.count)
+      item(.archived, "archivebox", tr("已归档", "Archived"), stories.filter(\.archived).count)
       Hair().padding(.horizontal, 8).padding(.vertical, 14)
-      Text("工作区").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.muted).padding(
+      Text(tr("工作区", "WORKSPACES")).font(.system(size: 11, weight: .semibold)).foregroundStyle(
+        Color.muted
+      ).padding(
         .leading, 11
       ).padding(.bottom, 6)
       ScrollView {
         VStack(spacing: 1) {
           ForEach(m.projects, id: \.0) { p in
             let hue = palette[p.0.utf8.reduce(0) { ($0 + Int($1)) % 5 }]
-            item(.project(p.0), p.0 == "独立会话" ? "square.stack" : "circle.fill", p.0, p.1, hue)
+            item(
+              .project(p.0), p.0 == tr("独立会话", "Standalone") ? "square.stack" : "circle.fill", p.0,
+              p.1, hue)
           }
         }
       }.scrollIndicators(.hidden)
@@ -149,8 +157,10 @@ struct Rail: View {
         HStack(spacing: 9) {
           Glyph("lock.shield", 16, .teal)
           VStack(alignment: .leading, spacing: 4) {
-            Text("仅在本机").font(.system(size: 12, weight: .semibold))
-            Text(m.shortcut ? "⌃⌥空格 唤起" : "使用说明与快捷键").font(.system(size: 11)).lineLimit(1)
+            Text(tr("仅在本机", "Local only")).font(.system(size: 12, weight: .semibold))
+            Text(
+              m.shortcut ? tr("⌃⌥空格 唤起", "⌃⌥Space to toggle") : tr("使用说明与快捷键", "Help & shortcuts")
+            ).font(.system(size: 11)).lineLimit(1)
               .minimumScaleFactor(0.82).foregroundStyle(Color.muted)
           }
           Spacer(minLength: 0)
@@ -184,7 +194,8 @@ struct Results: View {
         highlighted(s.title, m.searchTerms).font(.system(size: 14, weight: .semibold)).lineLimit(1)
         HStack(spacing: 4) {
           if hit.file != nil { Glyph("doc", 11, .teal) }
-          highlighted(hit.snippet.isEmpty ? "本机仅有标题" : hit.snippet, m.searchTerms).lineLimit(1)
+          highlighted(hit.snippet.isEmpty ? tr("本机仅有标题", "Title only") : hit.snippet, m.searchTerms)
+            .lineLimit(1)
             .font(.system(size: 12)).foregroundStyle(Color.muted)
         }
       }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 13).frame(height: 88)
@@ -194,24 +205,26 @@ struct Results: View {
         )
     }.buttonStyle(Tap()).contextMenu {
       Button(s.resumeLabel) { m.resume(s) }
-      Button(m.stars.contains(s.id) ? "移除星标" : "添加星标") { m.star(s.id) }
-      if s.agent == .codex { Button("复制会话链接") { m.copy(s.link) } }
-      Button("复制会话 ID") { m.copy(s.rawID) }
-      Button("查看工作目录") { m.reveal(s.folder) }
+      Button(m.stars.contains(s.id) ? tr("移除星标", "Unstar") : tr("添加星标", "Star")) { m.star(s.id) }
+      if s.agent == .codex { Button(tr("复制会话链接", "Copy session link")) { m.copy(s.link) } }
+      Button(tr("复制会话 ID", "Copy session ID")) { m.copy(s.rawID) }
+      Button(tr("查看工作目录", "Reveal working folder")) { m.reveal(s.folder) }
     }.help(s.title)
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack {
-        Text(m.query.isEmpty ? m.scope.label : "搜索结果").font(.system(size: 16, weight: .semibold))
-          .lineLimit(1)
+        Text(m.query.isEmpty ? m.scope.label : tr("搜索结果", "Search results")).font(
+          .system(size: 16, weight: .semibold)
+        )
+        .lineLimit(1)
         Text("\(m.hits.count)").font(.system(size: 12, weight: .medium)).foregroundStyle(
           Color.muted)
         Spacer()
         if m.busy {
           ProgressView().controlSize(.small)
         } else {
-          Tool("arrow.clockwise", "刷新  ⌘ R") { m.refresh(force: true) }
+          Tool("arrow.clockwise", tr("刷新  ⌘ R", "Refresh ⌘R")) { m.refresh(force: true) }
         }
       }.padding(.horizontal, 18).frame(height: 54)
       ScrollViewReader { proxy in
@@ -225,10 +238,12 @@ struct Results: View {
       Hair()
       HStack(spacing: 6) {
         Glyph("arrow.up.arrow.down", 10)
-        Text("选择")
+        Text(tr("选择", "Select"))
         Spacer()
         Glyph("return", 10)
-        Text(m.active?.story.agent == .claude ? "复制续接命令" : "打开会话")
+        Text(
+          m.active?.story.agent == .claude
+            ? tr("复制续接命令", "Copy resume command") : tr("打开会话", "Open session"))
       }.font(.system(size: 11)).foregroundStyle(Color.muted).padding(.horizontal, 20).frame(
         height: 36)
     }.frame(width: 300).background(Color(0xfcfcf9))
@@ -241,9 +256,12 @@ struct Workspace: View {
   var header: some View {
     HStack(spacing: 12) {
       Glyph("magnifyingglass", 17, .teal)
-      TextField("搜索会话、回复、文件名，或拖入文件反查", text: $m.query)
-        .textFieldStyle(.plain).font(.system(size: 15)).focused($typing)
-        .onSubmit { m.openCurrent() }
+      TextField(
+        tr("搜索会话、回复、文件名，或拖入文件反查", "Search sessions, replies or files, or drop a file here"),
+        text: $m.query
+      )
+      .textFieldStyle(.plain).font(.system(size: 15)).focused($typing)
+      .onSubmit { m.openCurrent() }
       if m.scope != .all && m.scope != .board {
         Button {
           m.searchWorkspace()
@@ -253,10 +271,10 @@ struct Workspace: View {
             Glyph("xmark", 9, .teal)
           }.padding(.horizontal, 9).frame(height: 24).foregroundStyle(Color.teal).background(
             Color.mist, in: Capsule())
-        }.buttonStyle(.plain).help("移除筛选，在全部会话中查找")
+        }.buttonStyle(.plain).help(tr("移除筛选，在全部会话中查找", "Clear filters and search all sessions"))
       }
       if !m.query.isEmpty {
-        Tool("xmark.circle.fill", "清除搜索") {
+        Tool("xmark.circle.fill", tr("清除搜索", "Clear search")) {
           m.query = ""
           typing = true
         }
@@ -266,7 +284,10 @@ struct Workspace: View {
         ).padding(.vertical, 3).background(Color.side, in: RoundedRectangle(cornerRadius: 5))
       }
       Color.hair.frame(width: 1, height: 22).padding(.horizontal, 4)
-      Action("square.stack.3d.up", "接力笺  \(m.clips.count)", !m.clips.isEmpty) { m.panel = .relay }
+      Action(
+        "square.stack.3d.up", tr("接力笺  \(m.clips.count)", "Notes \(m.clips.count)"),
+        !m.clips.isEmpty
+      ) { m.panel = .relay }
     }.padding(.horizontal, 23).frame(height: 64).background(Color.white)
   }
   var body: some View {
@@ -277,7 +298,13 @@ struct Workspace: View {
         header
         Hair()
         if m.library.limited || !m.error.isEmpty {
-          Text(m.error.isEmpty ? "部分对话不可用，仍可搜索本机标题和成果。" : m.error).font(.system(size: 12)).padding(
+          Text(
+            m.error.isEmpty
+              ? tr(
+                "部分对话不可用，仍可搜索本机标题和成果。",
+                "Some turns are unavailable. You can still search local titles and outputs.")
+              : m.error
+          ).font(.system(size: 12)).padding(
             8
           ).frame(maxWidth: .infinity).background(Color(0xffe6bc))
         }
@@ -294,15 +321,24 @@ struct Workspace: View {
                 Image(nsImage: mark).resizable().frame(width: 84, height: 84)
                 Text(
                   m.busy
-                    ? "正在整理本地记录…" : (m.scope == .starred && m.query.isEmpty ? "还没有星标" : "没有匹配的会话")
+                    ? tr("正在整理本地记录…", "Reading local history…")
+                    : (m.scope == .starred && m.query.isEmpty
+                      ? tr("还没有星标", "No starred sessions yet")
+                      : tr("没有匹配的会话", "No matching sessions"))
                 ).font(.title3.weight(.medium))
                 if !m.busy {
-                  Text(m.scope == .all ? "试试更短的关键词，或拖入另一个文件。" : "当前搜索范围为「\(m.scope.label)」")
-                    .foregroundStyle(Color.muted)
+                  Text(
+                    m.scope == .all
+                      ? tr("试试更短的关键词，或拖入另一个文件。", "Try a shorter search or drop another file.")
+                      : tr("当前搜索范围为「\(m.scope.label)」", "Searching in \(m.scope.label)")
+                  )
+                  .foregroundStyle(Color.muted)
                   if m.scope != .all {
-                    Action("magnifyingglass", "在全部会话中找") { m.searchWorkspace() }
+                    Action("magnifyingglass", tr("在全部会话中找", "Search all sessions")) {
+                      m.searchWorkspace()
+                    }
                   } else {
-                    Action("arrow.counterclockwise", "重置搜索") {
+                    Action("arrow.counterclockwise", tr("重置搜索", "Reset search")) {
                       m.change(.all)
                       m.refresh(force: true)
                     }
@@ -329,8 +365,9 @@ struct Workspace: View {
       if over {
         ZStack {
           Color.teal.opacity(0.1)
-          Text("松开文件，反查来源会话").font(.title2.bold()).foregroundColor(.white).padding(25).background(
-            Color.teal, in: RoundedRectangle(cornerRadius: 16))
+          Text(tr("松开文件，反查来源会话", "Drop to find the source session")).font(.title2.bold())
+            .foregroundColor(.white).padding(25).background(
+              Color.teal, in: RoundedRectangle(cornerRadius: 16))
         }.allowsHitTesting(false)
       }
     }

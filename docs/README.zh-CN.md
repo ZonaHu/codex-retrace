@@ -2,13 +2,13 @@
 
 **Codex 跑完测试之后，Claude Code 又改了第 42 行。上一次的测试还算数吗？**
 
-回线 3.0 是一款开源 macOS 应用。它把两个工具的本机会话、代码修改和测试记录按工作目录排在一起，帮你查找行段重叠、疑似回退和需要复测的改动。可以只用其中一个工具，无需插件、账号或 API 密钥。
+回线 3.1 是一款开源 macOS 应用。它把两个工具的本机会话、代码修改和测试记录按工作目录排在一起，帮你查找行段重叠、疑似回退和需要复测的改动。可以只用其中一个工具，无需插件、账号或 API 密钥。
 
-[**下载 v3.0.0 · Apple Silicon**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0) · [English](../README.md) · [MIT](../LICENSE)
+[**下载 v3.1.0 · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.1.0) · [English](../README.md) · [MIT](../LICENSE)
 
 **想用自己的项目试试？** 按 **⌘1** 进入协作台，选好目录，打开「测试」，对照上次测试后的改动。[留一句反馈](https://github.com/ZonaHu/codex-retrace/issues/1)，说说哪条提醒有用，哪条多余。无需贴代码或日志。如果回线帮你发现了遗漏，欢迎给仓库点个 Star。
 
-![回线 3.0 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](board.png)
+![回线 3.1 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](board.png)
 
 ## 回线能帮我查什么？
 
@@ -22,26 +22,23 @@
 
 ## 安装与升级
 
-需要 **Apple Silicon Mac、macOS 14 或更高版本**，以及 Claude Code 或 Codex 的本机记录。界面为简体中文。
+需要 **Apple Silicon Mac、macOS 14 或更高版本**，以及 Claude Code 或 Codex 的本机记录。界面默认跟随系统。在应用菜单「Language / 语言」选择 English 或简体中文，退出并重新打开后生效。会话原文与文件名保持不变。
 
-1. 升级前复制要保留的接力笺和交接草稿，退出旧版。无需迁移历史库。
-2. 下载 [macOS arm64 压缩包](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip)，解压后将「回线.app」拖入「应用程序」。
-3. 打开回线，按 **⌘ 1** 进入协作台。刚开始使用时，先在任一工具中完成一次对话，再按 **⌘ R** 刷新。
+1. [下载 DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg)。升级前复制要保留的临时草稿，退出旧版。
+2. 打开磁盘映像，将「回线」拖到「应用程序」文件夹。升级时选择替换。推出磁盘映像，从「应用程序」打开回线。
+3. 在任一工具中完成一次本地会话，按 **⌘1** 进入协作台，再按 **⌘R** 刷新。
 
-预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。从[同一发布页](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0)下载 `SHA256SUMS`，和压缩包放在同一目录中，运行 `shasum -a 256 -c SHA256SUMS` 校验。
+预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。如需校验，下载 [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/SHA256SUMS)，与 DMG 放在同一目录，运行 `shasum -a 256 -c SHA256SUMS`。
 
-<details>
-<summary>用 Xcode 和 macOS SDK 从源码构建 v3.0.0</summary>
+### 从源码安装
+
+需要 Git 和 Xcode 或其命令行工具。先查看 [install.sh](../install.sh) 和 [build.sh](../build.sh)，再在空目录运行以下命令。
 
 ```sh
-git clone --branch v3.0.0 https://github.com/ZonaHu/codex-retrace.git
-cd codex-retrace
-bash test.sh
-bash build.sh
-open .build/回线.app
+git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.1 && bash retrace-3.1/install.sh
 ```
 
-</details>
+脚本会在本机编译、验证签名并打开应用。若系统「应用程序」目录不可写，会安装到 `~/Applications`。检测到旧版时，会在访达中选中新版，方便手动替换。
 
 ## 先试一次提交前核对
 

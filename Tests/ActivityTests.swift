@@ -110,7 +110,8 @@ func verifyActivities(_ root: URL) throws {
   precondition(model.filteredDesks.count == 1)
   let note = desk.brief(to: .codex, seen: [], selection: [c.id])
   precondition(
-    note.contains("测试后有改动") && note.contains("Cache repaired")
+    note.contains(Interface.english ? "Edit after test" : "测试后有改动")
+      && note.contains("Cache repaired")
       && !note.contains("private tool output"))
   let retry = Check("swift test", cwd: directory)!
   let later = Trace(id: "retry", date: now, kind: .test(retry, true))

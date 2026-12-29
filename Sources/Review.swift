@@ -6,6 +6,15 @@ struct TestRun: Identifiable {
     case during = "执行中有写入"
     case stale = "需要复测"
     case current = "未见后续写入"
+    var label: String {
+      if !Interface.english { return rawValue }
+      switch self {
+      case .failed: return "Failed"
+      case .during: return "Edit during test"
+      case .stale: return "Rerun needed"
+      case .current: return "No later edits"
+      }
+    }
   }
   let row: Record, check: Check, state: State, affected: [Record], runs: [Record]
   var id: String { row.id }
@@ -13,11 +22,21 @@ struct TestRun: Identifiable {
   var name: String { check.runner + (variant > 0 ? " · #\(variant)" : "") }
   func request(_ desk: Desk) -> String {
     var parts = [
-      "请复核当前分支与工作区差异。最近一次 \(check.runner)（\(stamp(row.trace.date))）记录为「\(state.rawValue)」。",
-      "测试目录（相对项目）：\(desk.relative(check.directory))。以下文件名只作线索：",
+      tr(
+        "请复核当前分支与工作区差异。最近一次 \(check.runner)（\(stamp(row.trace.date))）记录为「\(state.label)」。",
+        "Check the current branch and working tree diff. Last \(check.runner) run (\(stamp(row.trace.date))): \(state.label)."
+      ),
+      tr(
+        "测试目录（相对项目）：\(desk.relative(check.directory))。以下文件名只作线索：",
+        "Test folder relative to the project: \(desk.relative(check.directory)). Use the following filenames as hints only:"
+      ),
     ]
     parts += affected.prefix(20).map { "- " + desk.relative($0.trace.path) }
-    parts.append("先确认项目的测试方式及原始参数，在当前版本重新验证。不要修改代码。如无法确认参数，请先问我。返回执行范围、退出状态与失败原因。")
+    parts.append(
+      tr(
+        "先确认项目的测试方式及原始参数，在当前版本重新验证。不要修改代码。如无法确认参数，请先问我。返回执行范围、退出状态与失败原因。",
+        "Confirm the test procedure and original arguments, then rerun on the current revision without changing code. If the arguments are unclear, ask first. Report scope, exit status and any failure cause."
+      ))
     return parts.joined(separator: "\n")
   }
   var finding: Finding? {
@@ -27,13 +46,20 @@ struct TestRun: Identifiable {
     case .current: return nil
     case .failed:
       reason = .failure
-      note = "这组命令最近一次执行失败。请查看退出原因，再复测。"
+      note = tr(
+        "这组命令最近一次执行失败。请查看退出原因，再复测。", "The latest run failed. Check the cause before rerunning.")
     case .during:
       reason = .during
-      note = "从启动到结束期间出现了写入，退出成功也可能只测到部分改动。请重跑同一命令。"
+      note = tr(
+        "从启动到结束期间出现了写入，退出成功也可能只测到部分改动。请重跑同一命令。",
+        "Files changed while the command ran. A passing run may have missed some changes. Rerun the same command."
+      )
     case .stale:
       reason = .stale
-      note = "退出成功后，测试目录内还有 \(affected.count) 个文件被改动。请核对后复测。"
+      note = tr(
+        "退出成功后，测试目录内还有 \(affected.count) 个文件被改动。请核对后复测。",
+        "Files changed in the test folder after a successful run: \(affected.count). Review them and rerun."
+      )
     }
     let evidence = ([row] + affected).sorted { a, b in
       a.trace.date == b.trace.date ? a.id < b.id : a.trace.date < b.trace.date
@@ -122,7 +148,9 @@ struct CatchUp {
     stories.filter { ["question", "failed", "interrupted"].contains($0.activity.status) }.count
   }
   var title: String {
-    "\(stories.count) 个会话更新 · \(files) 个文件 · \(runs) 次测试"
+    tr(
+      "\(stories.count) 个会话更新 · \(files) 个文件 · \(runs) 次测试",
+      "Sessions: \(stories.count) · Files: \(files) · Tests: \(runs)")
   }
   init(_ desk: Desk, since: Date, seen: Set<String>) {
     self.since = since
@@ -140,18 +168,24 @@ extension Desk {
   func relative(_ path: String) -> String {
     let base = id == "/" ? "/" : id + "/"
     if path == id { return "." }
-    guard path.hasPrefix(base) else { return "目录外文件" }
+    guard path.hasPrefix(base) else { return tr("目录外文件", "Outside workspace") }
     return String(path.dropFirst(base.count)).replace(#"[^\p{L}\p{N}._/+ -]"#, "_").cut(180)
   }
   func report(seen: Set<String>) -> String {
     var lines = [
-      "### 回线 · 提交前核对（近 7 天）",
-      "仅基于本机可见操作。勾选代表人工核对，不代表验证通过。",
+      tr("### 回线 · 提交前核对（近 7 天）", "### Retrace · Pre-commit review (last seven days)"),
+      tr(
+        "仅基于本机可见操作。勾选代表人工核对，不代表验证通过。",
+        "Based on visible local activity. Checkboxes record manual review only."),
     ]
-    if stories.contains(where: { $0.activity.partial }) { lines.append("部分会话的记录不完整。") }
-    if findings.isEmpty { lines.append("未检出提醒，仍需检查当前差异和测试。") }
+    if stories.contains(where: { $0.activity.partial }) {
+      lines.append(tr("部分会话的记录不完整。", "Some session records are incomplete."))
+    }
+    if findings.isEmpty {
+      lines.append(tr("未检出提醒，仍需检查当前差异和测试。", "No alerts found. Check the current diff and tests."))
+    }
     for item in findings {
-      var text = "- [\(seen.contains(item.id) ? "x" : " ")] \(item.reason.rawValue)"
+      var text = "- [\(seen.contains(item.id) ? "x" : " ")] \(item.reason.label)"
       if item.records.isEmpty {
         text += " · \(item.source.agent.rawValue) · \(stamp(item.source.date))"
       }
@@ -160,24 +194,31 @@ extension Desk {
         let what: String
         switch r.trace.kind {
         case .write:
-          what = "修改 `\(relative(r.trace.path))` " + (r.trace.patch?.label ?? "")
+          what =
+            tr("修改 `\(relative(r.trace.path))` ", "Edited `\(relative(r.trace.path))` ")
+            + (r.trace.patch?.label ?? "")
         case .test(let check, let ok):
-          what = "`\(check.runner)` · \(ok ? "退出成功" : "执行失败") · `\(relative(r.trace.path))`"
+          what =
+            "`\(check.runner)` · \(ok ? tr("退出成功", "Passed") : tr("执行失败", "Failed")) · `\(relative(r.trace.path))`"
         }
         lines.append("  - \(r.source) · \(what)")
       }
     }
-    if !tests.isEmpty { lines.append("\n**最近测试**") }
+    if !tests.isEmpty { lines.append(tr("\n**最近测试**", "\n**Latest tests**")) }
     for test in tests {
       lines.append(
-        "- \(test.row.source) · `\(test.name)` · `\(relative(test.check.directory))` · \(test.state.rawValue)"
+        "- \(test.row.source) · `\(test.name)` · `\(relative(test.check.directory))` · \(test.state.label)"
       )
     }
     if !unchecked.isEmpty {
-      lines.append("\n**未见同分支、相应目录的测试命令**")
+      lines.append(
+        tr("\n**未见同分支、相应目录的测试命令**", "\n**No matching test recorded for this branch and folder**"))
       for write in unchecked { lines.append("- [ ] `\(relative(write.trace.path))`") }
     }
-    lines.append("\n请对照当前 diff 和 CI 核实，命令参数已省略。")
+    lines.append(
+      tr(
+        "\n请对照当前 diff 和 CI 核实，命令参数已省略。",
+        "\nCheck the current diff and CI. Command arguments are omitted."))
     return lines.joined(separator: "\n")
   }
 }

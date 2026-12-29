@@ -14,7 +14,7 @@ final class Controller: NSObject, NSApplicationDelegate {
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered, defer: false)
     window = w
-    w.title = "回线"
+    w.title = tr("回线", "Retrace")
     w.titlebarAppearsTransparent = true
     w.titleVisibility = .hidden
     w.isReleasedWhenClosed = false
@@ -127,6 +127,23 @@ final class Controller: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
     }
   }
+  @objc func chooseLanguage(_ sender: NSMenuItem) {
+    guard let code = sender.representedObject as? String else { return }
+    let defaults = UserDefaults.standard
+    if code.isEmpty {
+      defaults.removeObject(forKey: "RetraceLanguage")
+    } else {
+      defaults.set(code, forKey: "RetraceLanguage")
+    }
+    for entry in sender.menu?.items ?? [] { entry.state = entry === sender ? .on : .off }
+    let alert = NSAlert()
+    alert.messageText = tr("下次启动时切换语言", "Language changes on next launch")
+    alert.informativeText = tr(
+      "先复制需要保留的临时草稿，再按 ⌘Q 退出并重新打开回线。",
+      "Copy any drafts you want to keep before quitting with ⌘Q and reopening Retrace.")
+    alert.addButton(withTitle: tr("知道了", "OK"))
+    alert.runModal()
+  }
   func setupMenus() {
     let bar = NSMenu()
     func add(_ title: String) -> NSMenu {
@@ -138,38 +155,54 @@ final class Controller: NSObject, NSApplicationDelegate {
     func item(_ menu: NSMenu, _ name: String, _ action: Selector, _ key: String = "") {
       menu.addItem(withTitle: name, action: action, keyEquivalent: key).target = self
     }
-    let main = add("回线")
-    item(main, "关于回线与使用说明", #selector(guide), "/")
+    let main = add(tr("回线", "Retrace"))
+    item(main, tr("关于回线与使用说明", "About Retrace & Help"), #selector(guide), "/")
+    let language = NSMenu(title: "Language / 语言")
+    main.addItem(withTitle: language.title, action: nil, keyEquivalent: "").submenu = language
+    let selected = UserDefaults.standard.string(forKey: "RetraceLanguage") ?? ""
+    for (code, title) in [("", "System / 跟随系统"), ("en", "English"), ("zh-Hans", "简体中文")] {
+      let option = language.addItem(
+        withTitle: title, action: #selector(chooseLanguage(_:)), keyEquivalent: "")
+      option.target = self
+      option.representedObject = code
+      option.state = code == selected ? .on : .off
+    }
     main.addItem(.separator())
-    main.addItem(withTitle: "隐藏回线", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-    item(main, "退出回线", #selector(quit), "q")
-    let edit = add("编辑")
+    main.addItem(
+      withTitle: tr("隐藏回线", "Hide Retrace"), action: #selector(NSApplication.hide(_:)),
+      keyEquivalent: "h")
+    item(main, tr("退出回线", "Quit Retrace"), #selector(quit), "q")
+    let edit = add(tr("编辑", "Edit"))
     for (s, a, k) in [
-      ("撤销", "undo:", "z"), ("重做", "redo:", "Z"), ("剪切", "cut:", "x"), ("复制", "copy:", "c"),
-      ("粘贴", "paste:", "v"), ("全选", "selectAll:", "a"),
+      (tr("撤销", "Undo"), "undo:", "z"), (tr("重做", "Redo"), "redo:", "Z"),
+      (tr("剪切", "Cut"), "cut:", "x"), (tr("复制", "Copy"), "copy:", "c"),
+      (tr("粘贴", "Paste"), "paste:", "v"), (tr("全选", "Select All"), "selectAll:", "a"),
     ] {
       edit.addItem(withTitle: s, action: NSSelectorFromString(a), keyEquivalent: k)
     }
-    let navigation = add("会话")
-    item(navigation, "协作台", #selector(board), "1")
-    item(navigation, "搜索", #selector(find), "k")
-    item(navigation, "刷新", #selector(refresh), "r")
-    let windowMenu = add("窗口")
+    let navigation = add(tr("会话", "Sessions"))
+    item(navigation, tr("协作台", "Board"), #selector(board), "1")
+    item(navigation, tr("搜索", "Search"), #selector(find), "k")
+    item(navigation, tr("刷新", "Refresh"), #selector(refresh), "r")
+    let windowMenu = add(tr("窗口", "Window"))
     windowMenu.addItem(
-      withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+      withTitle: tr("最小化", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)),
+      keyEquivalent: "m")
     windowMenu.addItem(
-      withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+      withTitle: tr("关闭窗口", "Close Window"), action: #selector(NSWindow.performClose(_:)),
+      keyEquivalent: "w")
     NSApp.windowsMenu = windowMenu
     NSApp.mainMenu = bar
     status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    status.button?.image = NSImage(systemSymbolName: "water.waves", accessibilityDescription: "回线")
-    status.button?.toolTip = "回线"
+    status.button?.image = NSImage(
+      systemSymbolName: "water.waves", accessibilityDescription: tr("回线", "Retrace"))
+    status.button?.toolTip = tr("回线", "Retrace")
     let menu = NSMenu()
-    item(menu, "打开回线", #selector(show))
-    item(menu, "协作台", #selector(board))
-    item(menu, "使用说明", #selector(guide))
+    item(menu, tr("打开回线", "Show Retrace"), #selector(show))
+    item(menu, tr("协作台", "Board"), #selector(board))
+    item(menu, tr("使用说明", "Help"), #selector(guide))
     menu.addItem(.separator())
-    item(menu, "退出回线", #selector(quit), "q")
+    item(menu, tr("退出回线", "Quit Retrace"), #selector(quit), "q")
     status.menu = menu
   }
   func registerKey() {

@@ -254,7 +254,7 @@ final class AgentReader {
         loaded = now
       } catch {
         codex = Library()
-        codex.notices.append("未读取到 Codex 本机索引")
+        codex.notices.append(tr("未读取到 Codex 本机索引", "No local Codex index found"))
         stamp = []
       }
     }
@@ -294,8 +294,13 @@ final class AgentReader {
       if let s = current[url]?.story, used.insert(s.id).inserted { lib.stories.append(s) }
     }
     cache = current
-    if used.isEmpty { lib.notices.append("未读取到 Claude Code 主会话") }
-    if filesFound.count > 150 { lib.notices.append("Claude Code 仅读取最近 150 份日志") }
+    if used.isEmpty {
+      lib.notices.append(tr("未读取到 Claude Code 主会话", "No main Claude Code sessions found"))
+    }
+    if filesFound.count > 150 {
+      lib.notices.append(
+        tr("Claude Code 仅读取最近 150 份日志", "Only the latest 150 Claude Code logs are read"))
+    }
     lib.stories.sort { $0.date > $1.date }
     return lib
   }
