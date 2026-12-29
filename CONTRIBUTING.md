@@ -17,6 +17,7 @@ The first command runs headless tests against temporary SQLite and JSONL fixture
 
 - `Sources/Library.swift` reads SQLite, lists files and ranks search results.
 - `Sources/Readers.swift`, `Activity.swift` and `Board.swift` load agent records, correlate evidence and render the workspace board.
+- `Sources/Patch.swift` replays changed ranges. `Review.swift` groups test evidence and produces catch-up and PR summaries. `DiskReview.swift` and `DiskPanel.swift` support explicit local snapshots. See `Tests/ReviewTests.swift` for synthetic replay and privacy checks.
 - `Sources/Model.swift` manages filters, in-memory clips, preferences and app links.
 - `Sources/main.swift`, `UI.swift`, `Detail.swift` and `Sheets.swift` implement the Mac app.
 - `Tests/ActivityTests.swift` and `Tests/LibraryTests.swift` cover the reader and model. `Tests/Preview.swift` supplies synthetic UI data.

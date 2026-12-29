@@ -1,0 +1,107 @@
+:root {
+  --ink: #103f43;
+  --sea: #006761;
+  --line: #d9e2dc;
+  --muted: #506665;
+  --width: min(1100px, 88%);
+  font: 17px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #fdfdf9;
+}
+* { box-sizing: border-box }
+[hidden] { display: none }
+body, h1, h2, h3, ol, p { margin: 0 }
+a { color: var(--sea); text-underline-offset: .28em }
+a:hover { color: #af4522 }
+nav, .hero, section, footer { width: var(--width); margin: auto }
+nav, .brand, .actions, .primary { display: flex; align-items: center }
+nav { gap: 2em; font-weight: 600; font-size: .9rem }
+header nav { height: 78px }
+nav a, .primary { text-decoration: none }
+.brand { margin-right: auto; gap: .5em; font-size: 1.22rem; font-weight: 740; color: var(--ink) }
+.coast { position: relative; isolation: isolate; background: #f9f5e9 }
+.coast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(coast.jpg) right bottom / max(100%, 1650px) auto no-repeat;
+  mask-image: linear-gradient(to top, black 0 354px, transparent 402px),
+              linear-gradient(to right, transparent 48%, black 64%);
+  mask-composite: intersect;
+}
+.hero { padding: 64px 0 54px }
+.label { color: var(--sea); font: 650 .8rem/1.6 ui-monospace, Menlo, monospace; letter-spacing: .08em }
+h1 { font-size: clamp(2.8rem,4.9vw,4.35rem); letter-spacing: -.04em; line-height: 1.15; margin: 18px 0 22px }
+:lang(en) h1 { font-size: clamp(2.5rem,4.2vw,3.85rem) }
+.hero p { max-width: min(53%, 545px); font-size: 1.08rem; color: #294e4e }
+.actions { gap: 16px 26px; flex-wrap: wrap; margin: 28px 0 16px; font-size: .94rem; font-weight: 640 }
+.primary, button { background: var(--sea); color: white; border-radius: 10px; padding: 12px 22px; gap: 10px }
+.primary:hover, button:hover { color: white; background: var(--ink) }
+small { display: block; color: var(--muted); font-size: .82rem }
+section { padding: 66px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 8px }
+h2 { font-size: clamp(1.85rem,3vw,2.45rem); line-height: 1.23; margin: 10px 0 24px; letter-spacing: -.035em }
+h3 { font-size: 1.3rem; line-height: 1.4; letter-spacing: -.02em }
+p { max-width: 800px; color: #345656 }
+.demo { display: grid; grid-template-columns: 1.1fr 1fr; margin: 28px 0 14px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: white }
+ol, .finding { padding: 34px 9% }
+li { list-style: none; display: flex; gap: 24px; position: relative }
+li:not(:last-child) { padding-bottom: 18px }
+li::before { content: ""; position: absolute; left: 5px; top: 16px; bottom: -16px; width: 2px; background: var(--line) }
+li:last-child::before, li.edit:has(+ [hidden])::before { display: none }
+li.edit:has(+ [hidden]) { padding-bottom: 0 }
+time, code { font: .86rem/1.8 ui-monospace, Menlo, monospace; color: var(--muted) }
+time { display: flex; align-items: center; height: 29px; gap: 16px }
+time::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--sea); z-index: 1 }
+.edit time::before { background: #df612e }
+.edit b { color: #ac431b }
+code { display: block }
+.finding { background: #e8f3ed; display: flex; flex-direction: column; justify-content: center; align-items: start }
+.finding p, article p, #install p + p { margin: 12px 0 }
+button { font: inherit; font-weight: 620; font-size: .94rem; cursor: pointer; border: 0; margin-top: 10px }
+.screen img { display: block; width: 100%; height: auto; margin-top: 34px; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 44px #103f4310 }
+article { padding: 26px 0; border-top: 1px solid var(--line) }
+article:last-child { padding-bottom: 0 }
+.source { font-size: .86rem }
+footer { padding: 36px 0 44px }
+footer nav { margin: 0 0 12px; width: auto; flex-wrap: wrap }
+@media (min-width: 1700px) {
+  .coast::before { background-size: 100% 100%; mask-image: linear-gradient(to right, transparent 48%, black 64%) }
+}
+@media (max-width: 1300px) {
+  .coast::before { background-size: 128% auto; mask-image: linear-gradient(to top, black 0 27vw, transparent 31vw), linear-gradient(to right, transparent 48%, black 64%) }
+  .hero { padding: 44px 0 }
+}
+@media (max-width: 1030px) {
+  .coast::before { background-size: 112% auto; mask-image: linear-gradient(to top, black 0 23vw, transparent 27vw), linear-gradient(to right, transparent 48%, black 64%) }
+  .hero p { max-width: 58% }
+  .hero small { max-width: 48% }
+}
+@media (max-width: 820px) {
+  :root { font-size: 16px }
+  .wide { display: none }
+  .coast::before { background-size: max(110%,760px) auto; mask-image: linear-gradient(to top, black max(154px,23vw), transparent max(185px,27vw)) }
+  .hero { padding: 38px 0 max(190px,27vw) }
+  .hero p, .hero small { max-width: 550px }
+  .hero p { font-size: 1rem }
+  h1, :lang(en) h1 { font-size: clamp(1.9rem,7.9vw,3.25rem) }
+  nav { gap: 1.2em; font-size: .85rem }
+  header nav { height: 66px }
+  .brand { font-size: 1.05rem; gap: 6px }
+  .brand img { width: 34px; height: 34px }
+  .demo { grid-template-columns: 1fr }
+  section { padding: 44px 0 }
+  li { gap: 16px }
+  ol, .finding { padding: 26px 6% }
+  .actions { gap: 16px; margin-top: 22px }
+  .primary { padding: 12px 16px }
+}
+@media (max-width: 420px) {
+  :root { --width: 91% }
+  nav { gap: 12px; font-size: .8rem }
+  .actions { font-size: .86rem; gap: 12px }
+  time,code { font-size: .77rem }
+  time,li { gap: 10px }
+  .brand { font-size: .97rem }
+  .primary { padding: 11px 12px; gap: 6px }
+}

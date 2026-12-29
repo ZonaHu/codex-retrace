@@ -1,5 +1,29 @@
 # 更新日志 · Changelog
 
+## v3.0.0 — 2026-12-29
+
+Codex 跑完测试，Claude Code 又改了同一行。回线 3.0 把补丁、测试和后续写入按时间排在一起，方便你在提交前决定先检查哪里、重跑哪些测试。
+
+### ✨ 这次更新
+
+- **行段核对** · 回放可识别的补丁，区分行段重叠、疑似回退和只有路径的共同修改。两段已知改动互不重叠时，仍可在「共改」里回看。
+- **测试与复测** · 分开显示执行期间和成功退出后的写入，保留同组复测历史。可以复制复测请求，由你决定在哪里运行。
+- **离开之后** · 按上次进度或近 24 小时回看多个目录，先处理待答会话、失败记录和新增提醒。
+
+### 🔍 提交前再看一眼
+
+按需选择项目目录，比较文件修改时间和两次手动快照的内容摘要。用「PR 清单」生成可编辑的 Markdown，复制前请检查相对文件名。回线不会自动执行测试或发布清单。
+
+应用在本机运行，无需账号或 API 密钥。提醒依赖可见记录，不能判定实际合并冲突或证明测试覆盖。不同工作树分别显示。
+
+### 📦 安装与升级
+
+支持 Apple Silicon Mac，需 macOS 14 或更新版本，界面为简体中文。先复制要保留的临时草稿并退出旧版，再下载 [Retrace-3.0.0-macOS-arm64.zip](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip)，解压后将「回线.app」拖入「应用程序」。无需迁移会话。
+
+应用采用临时签名，未经 Apple 公证，macOS 可能阻止打开。将 [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/SHA256SUMS) 放到压缩包所在目录，运行 `shasum -a 256 -c SHA256SUMS` 校验。也可[从源码构建](https://github.com/ZonaHu/codex-retrace/tree/v3.0.0#安装与升级)。
+
+[试试交互示例](https://zonahu.github.io/codex-retrace/#example) · [English demo](https://zonahu.github.io/codex-retrace/en/#example) · [English guide](https://github.com/ZonaHu/codex-retrace/blob/v3.0.0/docs/README.en.md) · [完整变更](https://github.com/ZonaHu/codex-retrace/compare/v2.0.0...v3.0.0)
+
 ## v2.0.0 — 2026-12-29
 
 回线 2.0 把 Claude Code 和 Codex 的本地记录放进同一张协作台。切回项目时，你可以先看离开后有哪些变化，再决定要重跑哪些测试、把哪段工作交给谁。

@@ -8,9 +8,14 @@ extension Library {
   static func codexActivity(_ db: SQL, _ id: String, since: Date) throws -> Activity {
     var events = [Trace]()
     var count = 0
+    var hasStart = false
+    try db.read("PRAGMA table_info(thread_items)") {
+      if $0(1) == "started_at_ms" { hasStart = true }
+    }
+    let startColumn = hasStart ? "coalesce(started_at_ms,created_at_ms)" : "created_at_ms"
     try db.read(
       """
-      SELECT item_id,coalesce(completed_at_ms,created_at_ms),item_json FROM thread_items
+      SELECT item_id,coalesce(completed_at_ms,created_at_ms),item_json,\(startColumn) FROM thread_items
       WHERE thread_id=? AND item_type IN ('fileChange','commandExecution')
       ORDER BY rollout_ordinal DESC LIMIT 161
       """, arg: id
@@ -23,13 +28,21 @@ extension Library {
       if let changes = data["changes"] as? [Object], status == "completed" {
         for (n, change) in changes.enumerated() {
           guard let path = change["path"] as? String, path.hasPrefix("/") else { continue }
-          events.append(Trace(id: get(0) + ":\(n)", date: date, kind: .write(absolute(path, "/"))))
+          let patch = (change["diff"] as? String).flatMap(Patch.unified)
+          events.append(
+            Trace(id: get(0) + ":\(n)", date: date, kind: .write(absolute(path, "/")), patch: patch)
+          )
         }
       } else if let cmd = data["command"] as? String, let cwd = data["cwd"] as? String,
         let check = Check(cmd, cwd: cwd), let code = data["exitCode"] as? Int,
         status == "completed" || status == "failed"
       {
-        events.append(Trace(id: get(0), date: date, kind: .test(check, code == 0)))
+        events.append(
+          Trace(
+            id: get(0), date: date, kind: .test(check, code == 0),
+            began: Double(get(3)).map { Date(timeIntervalSince1970: $0 / 1000) }.flatMap {
+              $0 <= date && $0 >= since.addingTimeInterval(-86400) ? $0 : nil
+            }))
       }
     }
     return Activity(events: events, partial: count > 160)
@@ -44,7 +57,7 @@ private struct ClaudeLog {
   var date = Date.distantPast
   var events = [Trace]()
   var turns = [Exchange]()
-  var calls = [String: Trace.Kind]()
+  var calls = [String: (Trace.Kind, Date, String)]()
   var questions = Set<String>()
   var ask = "", answer = "", turnID = ""
   var start = Date.distantPast
@@ -91,12 +104,19 @@ private struct ClaudeLog {
         result = true
         guard let key = block["tool_use_id"] as? String else { continue }
         questions.remove(key)
-        guard let call = calls.removeValue(forKey: key) else { continue }
+        guard let (call, began, atBranch) = calls.removeValue(forKey: key) else { continue }
         let failed = block["is_error"] as? Bool == true
         if case .test(let check, _) = call {
-          events.append(Trace(id: uuid + ":" + key, date: at, kind: .test(check, !failed)))
+          events.append(
+            Trace(
+              id: uuid + ":" + key, date: at, kind: .test(check, !failed),
+              began: began <= at ? began : nil, branchName: atBranch))
         } else if !failed {
-          events.append(Trace(id: uuid + ":" + key, date: at, kind: call))
+          let result = d["toolUseResult"] as? Object
+          let hunks = result?["structuredPatch"] as? [Object]
+          let patch = parts.count == 1 ? hunks.flatMap(Patch.parse) : nil
+          events.append(
+            Trace(id: uuid + ":" + key, date: at, kind: call, patch: patch, branchName: atBranch))
         }
       }
       if !result && !text.isEmpty && !text.hasPrefix("<local-command-")
@@ -122,11 +142,11 @@ private struct ClaudeLog {
         if ["Edit", "Write", "MultiEdit", "NotebookEdit"].contains(name),
           let path = (input["file_path"] ?? input["notebook_path"]) as? String, !path.isEmpty
         {
-          calls[key] = .write(absolute(path, cwd))
+          calls[key] = (.write(absolute(path, cwd)), at, branch)
         } else if name == "Bash", input["run_in_background"] as? Bool != true,
           let cmd = input["command"] as? String, let check = Check(cmd, cwd: cwd)
         {
-          calls[key] = .test(check, false)
+          calls[key] = (.test(check, false), at, branch)
         } else if name == "AskUserQuestion" {
           questions.insert(key)
         }

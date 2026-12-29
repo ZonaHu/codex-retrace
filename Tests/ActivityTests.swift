@@ -18,7 +18,18 @@ func verifyActivities(_ root: URL) throws {
       "cwd": directory, "gitBranch": "main", "message": message,
       "timestamp": iso.string(from: now.addingTimeInterval(delta)),
     ]
-    return try JSONSerialization.data(withJSONObject: record) + Data([10])
+    var entry = record
+    if type == "user" && delta == -53 {
+      entry["toolUseResult"] = [
+        "structuredPatch": [
+          [
+            "oldStart": 5, "newStart": 5, "oldLines": 1, "newLines": 1,
+            "lines": ["-intermediate", "+new"],
+          ]
+        ]
+      ]
+    }
+    return try JSONSerialization.data(withJSONObject: entry) + Data([10])
   }
   func operation(_ key: String, _ name: String, _ input: [String: Any]) -> [[String: Any]] {
     [["type": "tool_use", "name": name, "id": key, "input": input]]
@@ -72,6 +83,7 @@ func verifyActivities(_ root: URL) throws {
   precondition(activity.events.count == 2)
   func codex(_ cwd: String, _ changes: [Trace] = []) -> Story {
     var a = activity
+    a.branch = "main"
     a.events += changes
     return Story(
       id: codexID, title: "Map", cwd: cwd, date: now.addingTimeInterval(-150), archived: false,
@@ -126,6 +138,25 @@ func verifyActivities(_ root: URL) throws {
   precondition(
     done.activity.status != "question"
       && desks(codex(directory), done)[0].findings.map(\.reason) == [.overlap])
+  // Check both real wire formats together, including an optional start column.
+  var connection: OpaquePointer?
+  precondition(sqlite3_open(dbURL.path, &connection) == SQLITE_OK)
+  let update = """
+    ALTER TABLE thread_items ADD COLUMN started_at_ms;
+    UPDATE thread_items SET started_at_ms=1759999940000,completed_at_ms=1759999950000 WHERE item_id='two';
+    UPDATE thread_items SET item_json=json_set(item_json,'$.changes[0].diff',
+      '@@ -5 +5 @@'||char(10)||'-old'||char(10)||'+intermediate') WHERE item_id='one';
+    """
+  precondition(sqlite3_exec(connection, update, nil, nil, nil) == SQLITE_OK)
+  sqlite3_close(connection)
+  let updated = try Library.codexActivity(SQL(dbURL), codexID, since: now.addingTimeInterval(-500))
+  let beforeTest = Story(
+    id: codexID, title: "Map", cwd: directory, date: now, archived: false, messages: [], files: [],
+    activity: Activity(branch: "main", events: updated.events))
+  let integrated = desks(beforeTest, c)[0]
+  precondition(integrated.files.first?.finding?.reason == .intersect)
+  precondition(integrated.tests.first?.state == .during)
+  precondition(!integrated.report(seen: []).contains("intermediate"))
   let bytes = try Data(contentsOf: log)
   precondition(bytes == text)
   print(

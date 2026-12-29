@@ -133,23 +133,34 @@ func verify(_ controller: Controller) {
             let one = sample(
               "a", "给地图加一个离线模式", .codex, 720, "已加入离线缓存。地图库测试通过。",
               [
-                Trace(id: "a1", date: now.addingTimeInterval(-910), kind: .write(path)),
-                Trace(id: "a2", date: now.addingTimeInterval(-725), kind: .test(check, true)),
+                Trace(
+                  id: "a1", date: now.addingTimeInterval(-910), kind: .write(path),
+                  patch: Patch.unified("@@ -42 +42 @@\n-old\n+cache")),
+                Trace(
+                  id: "a2", date: now.addingTimeInterval(-725), kind: .test(check, true),
+                  began: now.addingTimeInterval(-786)),
               ])
             let two = sample(
               "claude:b", "修复离线时重复加载地图的问题", .claude, 90, "现在离线时会先读本地缓存，网络恢复后再更新地图。",
               [
-                Trace(id: "b1", date: now.addingTimeInterval(-112), kind: .write(path))
+                Trace(
+                  id: "b1", date: now.addingTimeInterval(-112), kind: .write(path),
+                  patch: Patch.unified("@@ -42 +42 @@\n-cache\n+fixed"))
               ])
             var lib = examples()
             lib.stories.removeAll { $0.cwd == folder }
             lib.stories += [one, two]
+            m.visits = [:]
+            m.seen = []
+            m.departure = now.addingTimeInterval(-1200).timeIntervalSince1970
             m.refreshBoard(lib, now: now)
             m.change(.board)
             m.deskID = folder
             m.clips = []
             m.toast = ""
-            precondition(m.desk?.findings.count == 2)
+            precondition(m.desk?.findings.map(\.reason) == [.intersect, .stale])
+            precondition(m.desk!.report(seen: []).contains("L42"))
+            precondition(m.returns.first?.desk.id == folder)
             m.boardFilter = .shared
             precondition(m.filteredDesks.count == 1)
             m.boardFilter = .all
@@ -162,11 +173,27 @@ func verify(_ controller: Controller) {
                 m.openBrief(m.desk!)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                   precondition(w.attachedSheet != nil)
-                  print("board & brief OK")
+                  print("board, patch replay & brief OK")
                   m.panel = nil
                   DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    w.close()
-                    NSApp.terminate(nil)
+                    m.openReport(m.desk!)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                      precondition(w.attachedSheet != nil)
+                      print("PR preview OK")
+                      m.panel = nil
+                      DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        m.panel = .inbox
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                          precondition(w.attachedSheet != nil)
+                          print("return inbox OK")
+                          m.panel = nil
+                          DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            w.close()
+                            NSApp.terminate(nil)
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }

@@ -18,7 +18,7 @@ struct Guide: View {
       HStack(spacing: 10) {
         Image(nsImage: mark).resizable().frame(width: 57, height: 57)
         VStack(alignment: .leading, spacing: 4) {
-          Text("回线  2.0").font(.title2.bold())
+          Text("回线  3.0").font(.title2.bold())
           Text(
             "本机有 \(m.library.stories.count) 个会话，\(m.library.stories.flatMap(\.messages).count) 轮对话，\(m.library.stories.flatMap(\.files).count) 项成果。"
           ).foregroundStyle(Color.muted)
@@ -31,10 +31,13 @@ struct Guide: View {
       section(
         "doc.viewfinder", "从文件找回会话",
         "拖入文件优先查写入记录，再查 Codex 成果目录或文件名。同目录不代表同一任务，共同修改也不一定冲突。")
+      section(
+        "clock.arrow.circlepath", "回来后先看这里",
+        "回线会记住离开协作台窗口时的读取时间。手动「记住进度」优先。看共同修改的行段和测试的先后顺序，再预览 PR 清单。")
       section("square.stack.3d.up", "跨会话接力", "「记住进度」标记已读，「交接」附上选中会话和相关提醒。也可以点 ⊕ 手动收集片段。只复制，不自动发送。")
       section(
         "lock.shield", "隐私与范围",
-        "只读 Codex 数据库和 Claude Code 主会话日志，不联网。只识别部分工具操作。Claude 取最近 150 份日志的尾部，各最多 80 轮。本机保存阅读位置、核对标记、星标及跳转偏好。"
+        "默认只读本机会话与成果索引，不联网。「磁盘」需手动选择目录，快照退出即清空。记录可能有遗漏。本机保存进度、核对标记、星标及跳转偏好。"
       )
       Hair()
       HStack {

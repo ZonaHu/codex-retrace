@@ -32,6 +32,12 @@ final class Controller: NSObject, NSApplicationDelegate {
     #else
       w.setFrameAutosaveName("RetraceWindow")
       setupMenus()
+      NotificationCenter.default.addObserver(
+        forName: NSWindow.didResignKeyNotification, object: w, queue: .main
+      ) { [weak self] _ in
+        guard let self, self.m.panel == nil, NSApp.isActive else { return }
+        self.m.leaveBoard()
+      }
       registerKey()
       monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
         guard let self, self.window.isKeyWindow, self.m.panel == nil,
@@ -73,9 +79,19 @@ final class Controller: NSObject, NSApplicationDelegate {
     if m.panel == nil { m.focus += 1 }
     if Date().timeIntervalSince(m.lastUpdate) > 12 { m.refresh() }
   }
+  func applicationDidResignActive(_ notification: Notification) {
+    #if !QA
+      if window?.isVisible == true && m.panel == nil { m.leaveBoard() }
+    #endif
+  }
+  func applicationWillTerminate(_ notification: Notification) {
+    #if !QA
+      if NSApp.isActive && window?.isVisible == true { m.leaveBoard() }
+    #endif
+  }
   func applicationDidBecomeActive(_ notification: Notification) {
     #if !QA
-      if window != nil && Date().timeIntervalSince(m.lastUpdate) > 30 { m.refresh() }
+      if window != nil && Date().timeIntervalSince(m.lastUpdate) > 3 { m.refresh() }
     #endif
   }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool

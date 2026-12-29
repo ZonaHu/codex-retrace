@@ -119,7 +119,7 @@ struct Rail: View {
         Image(nsImage: mark).resizable().frame(width: 42, height: 42)
         VStack(alignment: .leading, spacing: 2) {
           Text("回线").font(.system(size: 20, weight: .bold)).tracking(2)
-          Text("RETRACE").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(2.1)
+          Text("RETRACE  3.0").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(2.1)
             .foregroundStyle(Color.muted)
         }
       }.padding(.leading, 5).padding(.top, 40).padding(.bottom, 23)
@@ -345,10 +345,14 @@ struct Workspace: View {
       return true
     }.sheet(item: $m.panel) { p in
       Group {
-        if p == .info {
+        if p == .inbox {
+          ReturnInbox()
+        } else if p == .info {
           Guide()
         } else if p == .brief, let d = m.draftDesk {
           BriefEditor(desk: d)
+        } else if p == .report, let d = m.draftDesk {
+          ReportEditor(desk: d, draft: d.report(seen: m.seen) + (m.disks[d.id]?.summary(d) ?? ""))
         } else {
           Relay()
         }

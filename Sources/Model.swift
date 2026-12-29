@@ -34,7 +34,7 @@ enum Page: String, CaseIterable {
   case related = "关联"
 }
 enum Panel: String, Identifiable {
-  case relay, info, brief
+  case relay, info, brief, report, inbox
   var id: String { rawValue }
 }
 struct Clip: Identifiable {
@@ -79,7 +79,62 @@ final class Model: ObservableObject {
   @Published var visits =
     UserDefaults.standard.dictionary(forKey: "visits") as? [String: Double] ?? [:]
   @Published var snapshot = Date()
+  @Published var departure = UserDefaults.standard.double(forKey: "lastBoardSnapshot")
+  @Published var disks = [String: DiskReview]()
+  @Published var scanning = Set<String>()
+  func scanDisk(_ desk: Desk, choose: Bool) {
+    guard !scanning.contains(desk.id) else { return }
+    var folder = disks[desk.id]?.latest.root
+    if choose || folder == nil {
+      let picker = NSOpenPanel()
+      picker.canChooseFiles = false
+      picker.canChooseDirectories = true
+      picker.allowsMultipleSelection = false
+      picker.prompt = "读取并核对"
+      picker.message = "仅选择本工作目录或其子目录。读取常见源码与配置文件，在内存中比较内容摘要，退出后清空。"
+      picker.directoryURL = desk.stories.first?.folder
+      guard picker.runModal() == .OK else { return }
+      folder = picker.url
+    }
+    guard let root = folder, SourceSnapshot.allowed(root, in: desk.id) else {
+      say("请选择本项目或其子目录，不能是主目录或符号链接")
+      return
+    }
+    scanning.insert(desk.id)
+    DispatchQueue.global(qos: .userInitiated).async {
+      let result = try? SourceSnapshot.scan(root, desk: desk.id)
+      DispatchQueue.main.async {
+        self.scanning.remove(desk.id)
+        if let result {
+          self.disks[desk.id] = DiskReview(result, previous: self.disks[desk.id])
+        } else {
+          self.say("无法读取所选目录，未更新快照")
+        }
+      }
+    }
+  }
   var draftDesk: Desk?
+  func leaveBoard() {
+    guard lastUpdate != .distantPast && scope == .board else { return }
+    departure = snapshot.timeIntervalSince1970
+    UserDefaults.standard.set(departure, forKey: "lastBoardSnapshot")
+  }
+  func baseline(_ desk: Desk) -> Date? {
+    lastRead(desk) ?? (departure > 0 ? Date(timeIntervalSince1970: departure.nextUp) : nil)
+  }
+  var returns: [ReturnItem] {
+    desks.compactMap { desk -> ReturnItem? in
+      guard let since = baseline(desk), desk.date > since else { return nil }
+      return ReturnItem(desk: desk, summary: CatchUp(desk, since: since, seen: seen))
+    }.sorted { a, b in
+      if a.rank != b.rank { return a.rank < b.rank }
+      return a.desk.date > b.desk.date
+    }
+  }
+  func openReport(_ d: Desk) {
+    draftDesk = d
+    panel = .report
+  }
   let reader = AgentReader()
 
   enum BoardFilter: String, CaseIterable {
@@ -90,7 +145,8 @@ final class Model: ObservableObject {
   }
   func lastRead(_ desk: Desk) -> Date? {
     guard let stamp = visits[privateKey(desk.id)] ?? visits["all"], stamp > 0 else { return nil }
-    return Date(timeIntervalSince1970: stamp)
+    // Round the checkpoint up one ULP so restoring a Double never reopens the same event.
+    return Date(timeIntervalSince1970: stamp.nextUp)
   }
   func markRead(_ desk: Desk, reset: Bool = false) {
     let key = privateKey(desk.id)
@@ -117,7 +173,7 @@ final class Model: ObservableObject {
       }
       switch boardFilter {
       case .all: return true
-      case .new: return d.date > (lastRead(d) ?? .distantFuture)
+      case .new: return d.date > (baseline(d) ?? .distantFuture)
       case .shared: return d.agents.count > 1
       case .review: return !d.pending(seen).isEmpty
       }
@@ -141,10 +197,10 @@ final class Model: ObservableObject {
       resume(h.story)
     }
   }
-  func refreshBoard(_ lib: Library, now: Date) {
+  func refreshBoard(_ lib: Library, now: Date, boards: [Desk]? = nil) {
     snapshot = now
     library = lib
-    desks = Desk.collect(lib, now: now)
+    desks = boards ?? Desk.collect(lib, now: now)
     error = lib.notices.joined(separator: "  ·  ")
     lastUpdate = now
     filter(keep: true)
@@ -205,10 +261,12 @@ final class Model: ObservableObject {
       if busy { return }
       busy = true
       DispatchQueue.global(qos: .userInitiated).async {
-        let lib = self.reader.load(force: force)
+        let start = Date()
+        let lib = self.reader.load(force: force, now: start)
+        let boards = Desk.collect(lib, now: start)
         DispatchQueue.main.async {
           self.busy = false
-          self.refreshBoard(lib, now: Date())
+          self.refreshBoard(lib, now: start, boards: boards)
         }
       }
     #endif

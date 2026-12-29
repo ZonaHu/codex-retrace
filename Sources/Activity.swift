@@ -74,7 +74,7 @@ struct Check: Equatable {
     else { return nil }
     runner = label
     directory = absolute(".", dir)
-    signature = cmd
+    signature = privateKey(cmd)
   }
 }
 func absolute(_ path: String, _ cwd: String) -> String {
@@ -86,9 +86,13 @@ struct Trace: Identifiable {
     case test(Check, Bool)
   }
   let id: String, date: Date, kind: Kind
+  var patch: Patch? = nil
+  var began: Date? = nil
+  var branchName: String? = nil
   var label: String {
     switch kind {
-    case .write(let path): return "修改 " + (path as NSString).lastPathComponent
+    case .write(let path):
+      return "修改 " + (path as NSString).lastPathComponent + (patch.map { " · " + $0.label } ?? "")
     case .test(let test, let ok): return test.runner + (ok ? " · 退出成功" : " · 执行失败")
     }
   }
@@ -108,15 +112,27 @@ struct Activity {
 struct Record: Identifiable {
   let story: Story, trace: Trace
   var id: String { story.id + "/" + trace.id }
+  var branch: String { trace.branchName ?? story.activity.branch }
   var source: String { story.agent.rawValue + " · " + stamp(trace.date, "MM/dd HH:mm:ss") }
 }
 struct Finding: Identifiable {
   enum Reason: String {
+    case reverted = "疑似回退"
+    case intersect = "行段重叠"
+    case during = "测试中有写入"
     case overlap = "共同修改"
     case stale = "测试后有改动"
     case failure = "测试命令失败"
     case question = "有问题待答"
     case failed = "会话失败"
+    var priority: Int {
+      switch self {
+      case .reverted, .failure, .question, .failed: return 0
+      case .intersect, .during: return 1
+      case .stale: return 2
+      case .overlap: return 3
+      }
+    }
   }
   let reason: Reason, title: String, note: String, source: Story
   var records: [Record] = []
@@ -131,8 +147,9 @@ struct Finding: Identifiable {
 }
 struct Desk: Identifiable {
   let id: String, stories: [Story], timeline: [Record], findings: [Finding]
+  let files: [SharedFile], tests: [TestRun], unchecked: [Record]
   var name: String { (id as NSString).lastPathComponent }
-  var date: Date { stories[0].date }
+  var date: Date { max(stories[0].date, timeline.first?.trace.date ?? .distantPast) }
   var agents: Set<Agent> { Set(stories.map(\.agent)) }
   var shortPath: String {
     id.hasPrefix(home.path + "/") ? "~" + id.dropFirst(home.path.count) : id
@@ -164,53 +181,24 @@ struct Desk: Identifiable {
     }
     rows.sort { $0.trace.date == $1.trace.date ? $0.id > $1.id : $0.trace.date > $1.trace.date }
     timeline = rows
-    var edits = [String: [String: Record]]()
-    var tested = Set<[String]>()
-    var newestWrites = [Record]()
-    for row in rows {
-      switch row.trace.kind {
-      case .write(let path):
-        if edits[path]?[row.story.id] == nil {
-          edits[path, default: [:]][row.story.id] = row
-          newestWrites.append(row)
-        }
-      case .test(let check, let passed):
-        let key = [check.directory, check.signature]
-        let branch = row.story.activity.branch
-        let previous = tested.contains {
-          $0.prefix(2).elementsEqual(key) && ($0.last == branch || $0.last == "" || branch.isEmpty)
-        }
-        guard !previous else { continue }
-        tested.insert(key + [branch])
-        if !passed {
-          issues.append(
-            Finding(
-              reason: .failure, title: check.runner,
-              note: "未见同一命令后续成功记录，请检查退出原因。", source: row.story, records: [row]))
-        } else if let edit = newestWrites.first(where: {
-          $0.trace.date > row.trace.date
-            && $0.trace.path.hasPrefix(check.directory == "/" ? "/" : check.directory + "/")
-        }) {
-          issues.append(
-            Finding(
-              reason: .stale,
-              title: check.runner + " → " + (edit.trace.path as NSString).lastPathComponent,
-              note: "测试目录内有后续写入，当前版本是否通过仍需核对。", source: edit.story, records: [row, edit]))
-        }
-      }
+    let writes = rows.filter {
+      if case .write = $0.trace.kind { return true }
+      return false
     }
-    for (path, sessions) in edits where sessions.count > 1 {
-      let set = sessions.values.sorted {
-        $0.trace.date == $1.trace.date ? $0.id < $1.id : $0.trace.date < $1.trace.date
-      }
-      let agents = Set(set.map { $0.story.agent })
-      issues.append(
-        Finding(
-          reason: .overlap, title: (path as NSString).lastPathComponent,
-          note: "\(agents.count == 2 ? "两个 Agent" : "\(set.count) 个会话")写过同一路径。可能是接力，请核对改动。",
-          source: set.last!.story, records: set))
+    let groups = Dictionary(grouping: writes, by: { $0.trace.path })
+    files = groups.compactMap { path, records in
+      guard Set(records.map { $0.story.id }).count > 1 else { return nil }
+      return SharedFile(path: path, oldestFirst: records.reversed())
+    }.sorted { $0.id < $1.id }
+    let analysis = TestRun.analyze(rows, writes: writes)
+    tests = analysis.runs
+    unchecked = analysis.unchecked
+    issues += files.compactMap(\.finding)
+    issues += tests.compactMap(\.finding)
+    findings = issues.sorted {
+      if $0.reason.priority != $1.reason.priority { return $0.reason.priority < $1.reason.priority }
+      return $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date
     }
-    findings = issues.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
   }
   func brief(to agent: Agent, seen: Set<String>, selection: Set<String>) -> String {
     let chosen = stories.filter { selection.contains($0.id) }
@@ -225,9 +213,22 @@ struct Desk: Identifiable {
     if open.isEmpty { lines.append("未检出待核对项，不代表验证通过。") }
     for item in open.prefix(10) {
       lines.append("• \(item.reason.rawValue) · \(item.title) · \(item.note)")
-      for row in item.records.suffix(4) {
+      let tests = item.records.filter {
+        if case .test = $0.trace.kind { return true }
+        return false
+      }
+      let edits = item.records.filter {
+        if case .write = $0.trace.kind { return true }
+        return false
+      }
+      for row in tests + edits.suffix(4) {
         lines.append("  \(row.source) \(row.trace.label) · \(row.trace.path)")
       }
+    }
+    let missing = unchecked.filter { selection.contains($0.story.id) }
+    if !missing.isEmpty {
+      lines.append("以下文件未见相应目录与分支的测试命令，请检查是否需要验证：")
+      lines += missing.prefix(10).map { relative($0.trace.path) }
     }
     lines.append("\n选中会话")
     for s in chosen {
