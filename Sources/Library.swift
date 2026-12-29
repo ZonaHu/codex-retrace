@@ -118,15 +118,28 @@ struct Product: Identifiable {
   }
 }
 struct Story: Identifiable {
+  let agent: Agent, activity: Activity
+  var rawID: String { agent == .claude ? String(id.dropFirst(7)) : id }
+  var resumeLabel: String { agent == .claude ? "复制续接命令" : "在 Codex 打开" }
+  var resumeCommand: String? {
+    guard agent == .claude, UUID(uuidString: rawID) != nil, cwd.hasPrefix("/"),
+      cwd.rangeOfCharacter(from: .controlCharacters) == nil
+    else { return nil }
+    let quoted = cwd.replacingOccurrences(of: "'", with: "'\\''")
+    return "cd -- '\(quoted)' && claude --resume " + rawID
+  }
+
   let id: String, title: String, cwd: String, date: Date, archived: Bool, messages: [Exchange],
     files: [Product]
   let project: String, blurb: String, meta: String, body: String, fileIndex: String,
     phonetic: String
   init(
     id: String, title: String, cwd: String, date: Date, archived: Bool, messages: [Exchange],
-    files: [Product]
+    files: [Product], agent: Agent = .codex, activity: Activity = Activity()
   ) {
     self.id = id
+    self.agent = agent
+    self.activity = activity
     self.title = title
     self.cwd = cwd
     self.date = date
@@ -139,7 +152,9 @@ struct Story: Identifiable {
       ? "独立会话" : (component.isEmpty ? "本机" : component)
     blurb =
       messages.first(where: { !$0.answer.isEmpty })?.answer.line ?? messages.first?.ask.line ?? ""
-    meta = [title, project, id, cwd].joined(separator: "\n").key
+    meta =
+      ([title, project, id, cwd, agent.rawValue, activity.branch] + activity.events.map(\.path))
+      .joined(separator: "\n").key
     body = messages.map(\.corpus).joined(separator: "\n")
     fileIndex = files.map(\.name).joined(separator: "\n").key
     let latin =
@@ -150,13 +165,15 @@ struct Story: Identifiable {
       latin.replace("[^a-z0-9]") + " "
       + latin.components(separatedBy: " ").compactMap { $0.first.map(String.init) }.joined()
   }
-  var link: String { "codex://threads/" + id }
+  var link: String { agent == .claude ? "Claude Code · " + rawID : "codex://threads/" + id }
   var colorKey: Int { project.utf8.reduce(0) { ($0 + Int($1)) % 5 } }
   var folder: URL { URL(fileURLWithPath: cwd) }
   func related(in library: [Story]) -> [(Story, String)] {
     library.compactMap { other -> (Story, String)? in
       if other.id == id { return nil }
-      if other.body.has(id) || body.has(other.id) || other.cwd.has(id) || cwd.has(other.id) {
+      if other.body.has(rawID) || body.has(other.rawID) || other.cwd.has(rawID)
+        || cwd.has(other.rawID)
+      {
         return (other, "引用会话 ID")
       }
       if cwd == other.cwd { return (other, "同一工作目录") }
@@ -228,6 +245,7 @@ struct Hit: Identifiable {
 struct Library {
   var stories = [Story]()
   var limited = false
+  var notices = [String]()
   static func files(_ cwd: String) -> [Product] {
     guard cwd.hasPrefix("/") else { return [] }
     let root = URL(fileURLWithPath: cwd).appendingPathComponent("outputs").standardizedFileURL
@@ -250,7 +268,7 @@ struct Library {
         directory: v.isDirectory ?? false)
     }.sorted { a, b in a.date == b.date ? a.name < b.name : a.date > b.date }
   }
-  static func load(at dir: URL = codexHome) throws -> Library {
+  static func load(at dir: URL = codexHome, now: Date = Date()) throws -> Library {
     let db = try SQL(dir.appendingPathComponent("state_5.sqlite"))
     let hist = try? SQL(dir.appendingPathComponent("thread_history_1.sqlite"))
     var result = Library()
@@ -265,6 +283,7 @@ struct Library {
     }
     let fields = [
       "id", "name", "cwd", "recency_at", "archived", "preview", "first_user_message", "title",
+      "git_branch", "updated_at",
     ]
     let projection = fields.map { field -> String in
       if field == "recency_at" {
@@ -282,7 +301,7 @@ struct Library {
     for r in rows {
       let id = r[0]
       let cwd = r[2]
-      let date = Date(timeIntervalSince1970: Double(r[3]) ?? 0)
+      let date = Date(timeIntervalSince1970: max(Double(r[3]) ?? 0, Double(r[9]) ?? 0))
       guard UUID(uuidString: id) != nil else { continue }
       var turns = [Exchange]()
       do {
@@ -311,10 +330,18 @@ struct Library {
       let initial = (r[5].isEmpty ? r[6] : r[5]).neat
       if turns.isEmpty && !initial.isEmpty { turns = [Exchange(id, date, initial, "")] }
       let title = (r[1].trim.isEmpty ? (initial.isEmpty ? r[7].neat : initial) : r[1]).line.cut(110)
+      var activity = Activity()
+      if let hist, date >= now.addingTimeInterval(-604800), r[4] != "1" {
+        do {
+          activity = try codexActivity(hist, id, since: now.addingTimeInterval(-604800))
+        } catch { activity.partial = true }
+      }
+      activity.status = turns.first?.id == id ? "" : turns.first?.status ?? ""
+      activity.branch = r[8]
       result.stories.append(
         Story(
           id: id, title: title.isEmpty ? "未命名会话" : title, cwd: cwd, date: date,
-          archived: r[4] == "1", messages: turns, files: files(cwd)))
+          archived: r[4] == "1", messages: turns, files: files(cwd), activity: activity))
     }
     return result
   }

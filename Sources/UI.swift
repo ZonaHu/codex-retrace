@@ -123,7 +123,10 @@ struct Rail: View {
             .foregroundStyle(Color.muted)
         }
       }.padding(.leading, 5).padding(.top, 40).padding(.bottom, 23)
+      item(.board, "square.grid.2x2", "协作台", m.desks.count)
       item(.all, "tray.full", "全部会话", stories.count)
+      item(.agent(.codex), "terminal", "Codex", stories.filter { $0.agent == .codex }.count)
+      item(.agent(.claude), "sun.max", "Claude Code", stories.filter { $0.agent == .claude }.count)
       item(.products, "shippingbox", "有成果", stories.filter { !$0.files.isEmpty }.count)
       item(.starred, "star", "我的星标", stories.filter { m.stars.contains($0.id) }.count)
       item(.archived, "archivebox", "已归档", stories.filter(\.archived).count)
@@ -169,7 +172,8 @@ struct Results: View {
         HStack(spacing: 5) {
           if m.stars.contains(s.id) { Glyph("star.fill", 10, .orange) }
           if s.archived { Glyph("archivebox", 10) }
-          Text(s.project).foregroundStyle(palette[s.colorKey]).lineLimit(1)
+          Text(s.agent.rawValue + " · " + s.project).foregroundStyle(palette[s.colorKey]).lineLimit(
+            1)
           Spacer()
           if !s.files.isEmpty {
             Glyph("paperclip", 10)
@@ -189,10 +193,10 @@ struct Results: View {
           RoundedRectangle(cornerRadius: 10).stroke(active ? Color(0xc7e2d5) : .clear, lineWidth: 1)
         )
     }.buttonStyle(Tap()).contextMenu {
-      Button("在 Codex 打开") { m.resume(s) }
+      Button(s.resumeLabel) { m.resume(s) }
       Button(m.stars.contains(s.id) ? "移除星标" : "添加星标") { m.star(s.id) }
-      Button("复制会话链接") { m.copy(s.link) }
-      Button("复制会话 ID") { m.copy(s.id) }
+      if s.agent == .codex { Button("复制会话链接") { m.copy(s.link) } }
+      Button("复制会话 ID") { m.copy(s.rawID) }
       Button("查看工作目录") { m.reveal(s.folder) }
     }.help(s.title)
   }
@@ -207,7 +211,7 @@ struct Results: View {
         if m.busy {
           ProgressView().controlSize(.small)
         } else {
-          Tool("arrow.clockwise", "刷新  ⌘ R") { m.refresh() }
+          Tool("arrow.clockwise", "刷新  ⌘ R") { m.refresh(force: true) }
         }
       }.padding(.horizontal, 18).frame(height: 54)
       ScrollViewReader { proxy in
@@ -224,7 +228,7 @@ struct Results: View {
         Text("选择")
         Spacer()
         Glyph("return", 10)
-        Text("打开会话")
+        Text(m.active?.story.agent == .claude ? "复制续接命令" : "打开会话")
       }.font(.system(size: 11)).foregroundStyle(Color.muted).padding(.horizontal, 20).frame(
         height: 36)
     }.frame(width: 300).background(Color(0xfcfcf9))
@@ -239,8 +243,8 @@ struct Workspace: View {
       Glyph("magnifyingglass", 17, .teal)
       TextField("搜索会话、回复、文件名，或拖入文件反查", text: $m.query)
         .textFieldStyle(.plain).font(.system(size: 15)).focused($typing)
-        .onSubmit { if let h = m.active { m.resume(h.story) } }
-      if m.scope != .all {
+        .onSubmit { m.openCurrent() }
+      if m.scope != .all && m.scope != .board {
         Button {
           m.searchWorkspace()
         } label: {
@@ -277,31 +281,35 @@ struct Workspace: View {
             8
           ).frame(maxWidth: .infinity).background(Color(0xffe6bc))
         }
-        HStack(spacing: 0) {
-          Results()
-          Color.hair.frame(width: 1)
-          if let hit = m.active {
-            Detail(hit: hit).id(hit.id + "|" + m.searchTerms.joined(separator: " "))
-          } else {
-            VStack(spacing: 14) {
-              Image(nsImage: mark).resizable().frame(width: 84, height: 84)
-              Text(
-                m.busy
-                  ? "正在整理本地记录…" : (m.scope == .starred && m.query.isEmpty ? "还没有星标" : "没有匹配的会话")
-              ).font(.title3.weight(.medium))
-              if !m.busy {
-                Text(m.scope == .all ? "试试更短的关键词，或拖入另一个文件。" : "当前搜索范围为「\(m.scope.label)」")
-                  .foregroundStyle(Color.muted)
-                if m.scope != .all {
-                  Action("magnifyingglass", "在全部会话中找") { m.searchWorkspace() }
-                } else {
-                  Action("arrow.counterclockwise", "重置搜索") {
-                    m.change(.all)
-                    m.refresh()
+        if m.scope == .board {
+          Board()
+        } else {
+          HStack(spacing: 0) {
+            Results()
+            Color.hair.frame(width: 1)
+            if let hit = m.active {
+              Detail(hit: hit).id(hit.id + "|" + m.searchTerms.joined(separator: " "))
+            } else {
+              VStack(spacing: 14) {
+                Image(nsImage: mark).resizable().frame(width: 84, height: 84)
+                Text(
+                  m.busy
+                    ? "正在整理本地记录…" : (m.scope == .starred && m.query.isEmpty ? "还没有星标" : "没有匹配的会话")
+                ).font(.title3.weight(.medium))
+                if !m.busy {
+                  Text(m.scope == .all ? "试试更短的关键词，或拖入另一个文件。" : "当前搜索范围为「\(m.scope.label)」")
+                    .foregroundStyle(Color.muted)
+                  if m.scope != .all {
+                    Action("magnifyingglass", "在全部会话中找") { m.searchWorkspace() }
+                  } else {
+                    Action("arrow.counterclockwise", "重置搜索") {
+                      m.change(.all)
+                      m.refresh(force: true)
+                    }
                   }
                 }
-              }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+              }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
           }
         }
       }
@@ -336,7 +344,15 @@ struct Workspace: View {
       }
       return true
     }.sheet(item: $m.panel) { p in
-      Group { if p == .info { Guide() } else { Relay() } }.environmentObject(m).foregroundStyle(
+      Group {
+        if p == .info {
+          Guide()
+        } else if p == .brief, let d = m.draftDesk {
+          BriefEditor(desk: d)
+        } else {
+          Relay()
+        }
+      }.environmentObject(m).foregroundStyle(
         Color.ink
       ).tint(Color.teal).preferredColorScheme(.light)
     }

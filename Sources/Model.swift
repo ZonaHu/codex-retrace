@@ -3,10 +3,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Scope: Equatable {
-  case all, products, starred, archived
+  case all, products, starred, archived, board
+  case agent(Agent)
   case project(String)
   var label: String {
     switch self {
+    case .board: return "协作台"
+    case .agent(let a): return a.rawValue
     case .all: return "全部会话"
     case .products: return "有成果的会话"
     case .starred: return "我的星标"
@@ -16,7 +19,8 @@ enum Scope: Equatable {
   }
   func accepts(_ s: Story, stars: Set<String>) -> Bool {
     switch self {
-    case .all: return true
+    case .board, .all: return true
+    case .agent(let a): return s.agent == a
     case .products: return !s.files.isEmpty
     case .starred: return stars.contains(s.id)
     case .archived: return s.archived
@@ -30,12 +34,12 @@ enum Page: String, CaseIterable {
   case related = "关联"
 }
 enum Panel: String, Identifiable {
-  case relay, info
+  case relay, info, brief
   var id: String { rawValue }
 }
 struct Clip: Identifiable {
   let thread: Story, turn: Exchange?, product: Product?
-  var id: String { product?.id ?? turn?.id ?? thread.id }
+  var id: String { thread.id + "/" + (product?.id ?? turn?.id ?? "") }
   var label: String { product?.name ?? thread.title }
   var text: String {
     var block = "【" + thread.title + "】\n" + thread.link + "\n工作目录：" + thread.cwd
@@ -67,7 +71,84 @@ func handoff(_ clips: [Clip], _ goal: String) -> String {
 }
 final class Model: ObservableObject {
   @Published var library = Library()
-  @Published var scope: Scope = .all
+  @Published var scope: Scope = .board
+  @Published var desks = [Desk]()
+  @Published var deskID = ""
+  @Published var boardFilter: BoardFilter = .all
+  @Published var seen = Set(UserDefaults.standard.stringArray(forKey: "reviewed") ?? [])
+  @Published var visits =
+    UserDefaults.standard.dictionary(forKey: "visits") as? [String: Double] ?? [:]
+  @Published var snapshot = Date()
+  var draftDesk: Desk?
+  let reader = AgentReader()
+
+  enum BoardFilter: String, CaseIterable {
+    case all = "全部"
+    case new = "有更新"
+    case shared = "双端"
+    case review = "待核对"
+  }
+  func lastRead(_ desk: Desk) -> Date? {
+    guard let stamp = visits[privateKey(desk.id)] ?? visits["all"], stamp > 0 else { return nil }
+    return Date(timeIntervalSince1970: stamp)
+  }
+  func markRead(_ desk: Desk, reset: Bool = false) {
+    let key = privateKey(desk.id)
+    visits[key] = reset ? 0 : desk.date.timeIntervalSince1970
+    UserDefaults.standard.set(visits, forKey: "visits")
+    say(reset ? "已清除阅读位置" : "已记住进度，下次将标出新增活动")
+  }
+  func markAllRead() {
+    var saved = ["all": snapshot.timeIntervalSince1970]
+    for desk in desks { saved[privateKey(desk.id)] = desk.date.timeIntervalSince1970 }
+    visits = saved
+    UserDefaults.standard.set(visits, forKey: "visits")
+    say("已记住全部 \(desks.count) 个目录的进度")
+  }
+  func review(_ item: Finding) {
+    if !seen.insert(item.id).inserted { seen.remove(item.id) }
+    UserDefaults.standard.set(Array(seen), forKey: "reviewed")
+  }
+  var filteredDesks: [Desk] {
+    let ids = Set(hits.map(\.id))
+    return desks.filter { d in
+      guard searchTerms.isEmpty || d.stories.contains(where: { ids.contains($0.id) }) else {
+        return false
+      }
+      switch boardFilter {
+      case .all: return true
+      case .new: return d.date > (lastRead(d) ?? .distantFuture)
+      case .shared: return d.agents.count > 1
+      case .review: return !d.pending(seen).isEmpty
+      }
+    }
+  }
+  var desk: Desk? {
+    let rows = filteredDesks
+    return rows.first { $0.id == deskID } ?? rows.first
+  }
+  func openBrief(_ d: Desk) {
+    draftDesk = d
+    panel = .brief
+  }
+  func openCurrent() {
+    if scope == .board {
+      if let d = desk, let s = d.stories.first(where: { row in hits.contains { $0.id == row.id } })
+      {
+        jump(s)
+      }
+    } else if let h = active {
+      resume(h.story)
+    }
+  }
+  func refreshBoard(_ lib: Library, now: Date) {
+    snapshot = now
+    library = lib
+    desks = Desk.collect(lib, now: now)
+    error = lib.notices.joined(separator: "  ·  ")
+    lastUpdate = now
+    filter(keep: true)
+  }
   @Published var query = "" { didSet { schedule() } }
   @Published var selected = ""
   @Published var hits = [Hit]()
@@ -117,36 +198,17 @@ final class Model: ObservableObject {
       say("已加入接力笺  ·  \(clips.count) 条")
     }
   }
-  func refresh() {
+  func refresh(force: Bool = false) {
     #if QA
       return  // The screenshot target only uses fictitious data.
     #else
       if busy { return }
       busy = true
       DispatchQueue.global(qos: .userInitiated).async {
-        let result = Result { try Library.load() }
+        let lib = self.reader.load(force: force)
         DispatchQueue.main.async {
           self.busy = false
-          switch result {
-          case .success(let lib):
-            let first = self.library.stories.isEmpty
-            self.library = lib
-            self.error = ""
-            self.lastUpdate = Date()
-            self.filter(keep: true)
-            if first && self.query.isEmpty && self.scope == .all {
-              if let initial = self.hits.first(where: {
-                $0.id == UserDefaults.standard.string(forKey: "last")
-              })
-                ?? self.hits.prefix(24).filter({ !$0.story.archived && !$0.story.files.isEmpty })
-                .max(
-                  by: { $0.story.files.count < $1.story.files.count })
-              {
-                self.pick(initial)
-              }
-            }
-          case .failure: self.error = "无法读取本地会话库，请先在 Codex 打开一次会话，再刷新。"
-          }
+          self.refreshBoard(lib, now: Date())
         }
       }
     #endif
@@ -163,6 +225,7 @@ final class Model: ObservableObject {
   }
   func filter(keep: Bool = false) {
     pending?.cancel()
+    pending = nil
     let clean = query.trim.key
     if clean.hasPrefix("codex://threads/"), let id = URL(string: clean)?.lastPathComponent,
       UUID(uuidString: id) != nil
@@ -183,20 +246,37 @@ final class Model: ObservableObject {
     page = (scope == .products || h.file != nil) ? .files : .timeline
   }
   func change(_ s: Scope) {
+    if s == .board && scope == .board { boardFilter = .all }
     scope = s
     query = ""
     filter()
   }
   func jump(_ s: Story) {
+    if scope == .board && s.cwd.hasPrefix("/") { deskID = absolute(".", s.cwd) }
     change(.all)
     if let h = hits.first(where: { $0.id == s.id }) { pick(h) }
   }
   func step(_ delta: Int) {
+    if scope == .board {
+      let rows = filteredDesks
+      guard !rows.isEmpty else { return }
+      let i = rows.firstIndex { $0.id == deskID } ?? 0
+      deskID = rows[max(0, min(rows.count - 1, i + delta))].id
+      return
+    }
     guard !hits.isEmpty else { return }
     let i = hits.firstIndex { $0.id == selected } ?? 0
     pick(hits[max(0, min(hits.count - 1, i + delta))])
   }
   func resume(_ s: Story) {
+    if s.agent == .claude {
+      if let command = s.resumeCommand {
+        copy(command, "已复制，在终端粘贴以续接 Claude Code")
+      } else {
+        say("无法生成命令，请手动检查目录和会话 ID")
+      }
+      return
+    }
     guard let u = URL(string: s.link), let url = NSWorkspace.shared.urlForApplication(toOpen: u),
       Bundle(url: url)?.bundleIdentifier == "com.openai.codex", NSWorkspace.shared.open(u)
     else {
@@ -215,6 +295,17 @@ final class Model: ObservableObject {
   func locate(_ url: URL) {
     let path = url.standardizedFileURL.path
     if let s = library.stories.first(where: { s in
+      s.activity.events.contains {
+        if case .write(let p) = $0.kind { return p == path }
+        return false
+      }
+    }) {
+      scope = .all
+      query = path
+      filter()
+      if let hit = hits.first(where: { $0.id == s.id }) { pick(hit) }
+      say("已找到记录过该路径写入的会话")
+    } else if let s = library.stories.first(where: { s in
       s.files.contains { path == $0.id || path.hasPrefix($0.id + "/") }
     }) {
       let f = s.files.first { path == $0.id || path.hasPrefix($0.id + "/") }!

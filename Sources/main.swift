@@ -45,7 +45,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         case kVK_UpArrow: self.m.step(-1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
           if self.m.pending?.isCancelled == false { self.m.filter() }
-          if let s = self.m.active?.story { self.m.resume(s) }
+          self.m.openCurrent()
         case kVK_Escape:
           if self.m.query.isEmpty {
             self.window.orderOut(nil)
@@ -56,6 +56,12 @@ final class Controller: NSObject, NSApplicationDelegate {
         default: return e
         }
         return nil
+      }
+      Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+        guard let self, self.window.occlusionState.contains(.visible),
+          self.m.panel == nil, self.m.scope == .board
+        else { return }
+        self.m.refresh()
       }
       show()
     #endif
@@ -83,7 +89,13 @@ final class Controller: NSObject, NSApplicationDelegate {
       show()
     }
   }
-  @objc func refresh() { m.refresh() }
+  @objc func refresh() { m.refresh(force: true) }
+  @objc func board() {
+    if m.panel == nil {
+      m.change(.board)
+      show()
+    }
+  }
   @objc func guide() {
     show()
     m.panel = .info
@@ -123,6 +135,7 @@ final class Controller: NSObject, NSApplicationDelegate {
       edit.addItem(withTitle: s, action: NSSelectorFromString(a), keyEquivalent: k)
     }
     let navigation = add("会话")
+    item(navigation, "协作台", #selector(board), "1")
     item(navigation, "搜索", #selector(find), "k")
     item(navigation, "刷新", #selector(refresh), "r")
     let windowMenu = add("窗口")
@@ -137,6 +150,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     status.button?.toolTip = "回线"
     let menu = NSMenu()
     item(menu, "打开回线", #selector(show))
+    item(menu, "协作台", #selector(board))
     item(menu, "使用说明", #selector(guide))
     menu.addItem(.separator())
     item(menu, "退出回线", #selector(quit), "q")

@@ -18,7 +18,7 @@ struct Guide: View {
       HStack(spacing: 10) {
         Image(nsImage: mark).resizable().frame(width: 57, height: 57)
         VStack(alignment: .leading, spacing: 4) {
-          Text("回线  1.0").font(.title2.bold())
+          Text("回线  2.0").font(.title2.bold())
           Text(
             "本机有 \(m.library.stories.count) 个会话，\(m.library.stories.flatMap(\.messages).count) 轮对话，\(m.library.stories.flatMap(\.files).count) 项成果。"
           ).foregroundStyle(Color.muted)
@@ -27,14 +27,15 @@ struct Guide: View {
       Hair()
       section(
         "magnifyingglass", "找回一句话",
-        "⌘ K 搜索标题、会话 ID、目录、提问、最终回复和文件名。标题支持拼音。用空格组合关键词，↑ ↓ 切换会话，回车在 Codex 打开。全部会话包含归档。")
+        "⌘ 1 打开近 7 天的协作台，⌘ K 搜两端会话。回车打开 Codex，或复制 Claude Code 续接命令到终端使用。")
       section(
         "doc.viewfinder", "从文件找回会话",
-        "把文件从访达拖进窗口。优先匹配原始路径，找不到时改搜文件名。成果来自 Documents/Codex 工作目录的 outputs 顶层，按目录归属，同目录可能有多个会话。")
-      section("square.stack.3d.up", "跨会话接力", "点击问答或文件旁的 ⊕，把散在各处的内容组在一起。接力笺只在内存中保留，复制前可以编辑，退出后清空。")
+        "拖入文件优先查写入记录，再查 Codex 成果目录或文件名。同目录不代表同一任务，共同修改也不一定冲突。")
+      section("square.stack.3d.up", "跨会话接力", "「记住进度」标记已读，「交接」附上选中会话和相关提醒。也可以点 ⊕ 手动收集片段。只复制，不自动发送。")
       section(
         "lock.shield", "隐私与范围",
-        "只读本机 Codex 索引和对话库，不读取工具日志，不联网。仅保存星标和上次跳转的会话 ID。旧记录可能只有开头，云端记录需先同步到本机。")
+        "只读 Codex 数据库和 Claude Code 主会话日志，不联网。只识别部分工具操作。Claude 取最近 150 份日志的尾部，各最多 80 轮。本机保存阅读位置、核对标记、星标及跳转偏好。"
+      )
       Hair()
       HStack {
         Text(m.shortcut ? "⌃ ⌥ 空格唤起  ·  ⌘ R 刷新  ·  ⌘ Q 退出" : "⌘ R 刷新  ·  ⌘ Q 退出").foregroundStyle(

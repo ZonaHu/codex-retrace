@@ -16,6 +16,8 @@ struct LibraryTests {
     try fm.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? fm.removeItem(at: dir) }
 
+    let fixture = dir.appendingPathComponent("agents")
+    try verifyActivities(fixture)
     let index = dir.appendingPathComponent("state_5.sqlite")
     let history = dir.appendingPathComponent("thread_history_1.sqlite")
     let id = UUID().uuidString.lowercased()

@@ -21,7 +21,7 @@ struct Detail: View {
       VStack(alignment: .leading, spacing: 9) {
         HStack(spacing: 6) {
           Glyph(s.archived ? "archivebox" : "folder", 12, .teal)
-          Text(s.project).lineLimit(1)
+          Text(s.agent.rawValue + " · " + s.project).lineLimit(1)
           if s.archived { Text("· 已归档") }
         }.font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.teal)
         Text(verbatim: s.title).font(.system(size: 22, weight: .bold)).lineSpacing(1).lineLimit(2)
@@ -47,15 +47,15 @@ struct Detail: View {
     let clip = Clip(thread: s, turn: t, product: nil)
     let added = m.clips.contains { $0.id == clip.id }
     return HStack(spacing: 8) {
-      Action("arrow.up.right", "在 Codex 打开", true) { m.resume(s) }
+      Action("arrow.up.right", s.resumeLabel, true) { m.resume(s) }
       Action(added ? "checkmark" : "plus", added ? "已加入接力笺" : "加入接力笺") { m.toggle(clip) }.help(
         "加入命中的一轮或最近有回复的一轮")
       Spacer(minLength: 0)
       Tool(starred ? "star.fill" : "star", "切换星标", starred ? .orange : .muted) { m.star(s.id) }
       Tool("folder", "在访达中显示工作目录") { m.reveal(s.folder) }
       Menu {
-        Button("复制会话 ID") { m.copy(s.id) }
-        Button("复制会话链接") { m.copy(s.link) }
+        Button("复制会话 ID") { m.copy(s.rawID) }
+        if s.agent == .codex { Button("复制会话链接") { m.copy(s.link) } }
         Button("复制工作目录") { m.copy(s.cwd) }
         if !s.files.isEmpty {
           Button("显示成果目录") { m.reveal(s.folder.appendingPathComponent("outputs")) }
@@ -170,7 +170,7 @@ struct Detail: View {
       }.buttonStyle(.plain).padding(.bottom, 5)
     }
     let items = messages
-    if items.isEmpty { empty("本机没有对话内容", "仍可尝试从 Codex 打开原会话。") }
+    if items.isEmpty { empty("本机没有对话内容", "请从原工具查看完整历史。") }
     if !m.searchTerms.isEmpty && (items.count < s.messages.count || showAll) {
       HStack {
         Text(showAll ? "最近的对话在前" : "命中 \(items.count) 轮").foregroundStyle(Color.muted)

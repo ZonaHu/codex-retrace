@@ -116,8 +116,61 @@ func verify(_ controller: Controller) {
             print(
               "preview:", panel.isVisible, panel.dataSource != nil, panel.currentPreviewItem != nil)
             panel.orderOut(nil)
-            w.close()
-            NSApp.terminate(nil)
+            let now = Date()
+            let folder = "/Example/map-kit"
+            let path = folder + "/MapCache.swift"
+            let check = Check("swift test", cwd: folder)!
+            func sample(
+              _ alias: String, _ title: String, _ a: Agent, _ t: Double, _ text: String,
+              _ items: [Trace]
+            ) -> Story {
+              let date = now.addingTimeInterval(-t)
+              return Story(
+                id: alias, title: title, cwd: folder, date: date, archived: false,
+                messages: [Exchange(alias, date, title, text)], files: [], agent: a,
+                activity: Activity(status: "completed", branch: "main", events: items))
+            }
+            let one = sample(
+              "a", "给地图加一个离线模式", .codex, 720, "已加入离线缓存。地图库测试通过。",
+              [
+                Trace(id: "a1", date: now.addingTimeInterval(-910), kind: .write(path)),
+                Trace(id: "a2", date: now.addingTimeInterval(-725), kind: .test(check, true)),
+              ])
+            let two = sample(
+              "claude:b", "修复离线时重复加载地图的问题", .claude, 90, "现在离线时会先读本地缓存，网络恢复后再更新地图。",
+              [
+                Trace(id: "b1", date: now.addingTimeInterval(-112), kind: .write(path))
+              ])
+            var lib = examples()
+            lib.stories.removeAll { $0.cwd == folder }
+            lib.stories += [one, two]
+            m.refreshBoard(lib, now: now)
+            m.change(.board)
+            m.deskID = folder
+            m.clips = []
+            m.toast = ""
+            precondition(m.desk?.findings.count == 2)
+            m.boardFilter = .shared
+            precondition(m.filteredDesks.count == 1)
+            m.boardFilter = .all
+            w.setContentSize(NSSize(width: 1190, height: 770))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+              save("board")
+              w.setContentSize(NSSize(width: 1020, height: 640))
+              DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                save("board-small")
+                m.openBrief(m.desk!)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                  precondition(w.attachedSheet != nil)
+                  print("board & brief OK")
+                  m.panel = nil
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    w.close()
+                    NSApp.terminate(nil)
+                  }
+                }
+              }
+            }
           }
         }
       }

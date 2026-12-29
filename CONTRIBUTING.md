@@ -1,6 +1,6 @@
 # Contributing to Retrace
 
-Please use synthetic examples in issues, pull requests and screenshots. Omit session IDs, home paths, private prompts, database files and credentials. For a compatibility report, include the macOS version, Codex version, expected behavior and a minimal **fictional** reproduction.
+Please use synthetic examples in issues, pull requests and screenshots. Omit session IDs, home paths, private prompts, database files and credentials. For a compatibility report, include the macOS version, agent version, expected behavior and a minimal **fictional** reproduction.
 
 ## Run checks
 
@@ -11,14 +11,15 @@ bash test.sh
 bash build.sh
 ```
 
-The first command runs headless tests against temporary SQLite fixtures. The second compiles the release app and verifies its ad hoc signature. Pull requests run the same commands. Keep new database access read-only and add fixtures for missing columns or optional tables. Never migrate the user's database.
+The first command runs headless tests against temporary SQLite and JSONL fixtures. The second compiles the release app and verifies its ad hoc signature. Pull requests run the same commands. Keep new database access read-only and add fixtures for missing columns or optional tables. Never migrate the user's database.
 
 ## Project layout
 
 - `Sources/Library.swift` reads SQLite, lists files and ranks search results.
+- `Sources/Readers.swift`, `Activity.swift` and `Board.swift` load agent records, correlate evidence and render the workspace board.
 - `Sources/Model.swift` manages filters, in-memory clips, preferences and app links.
 - `Sources/main.swift`, `UI.swift`, `Detail.swift` and `Sheets.swift` implement the Mac app.
-- `Tests/LibraryTests.swift` covers the reader and model. `Tests/Preview.swift` supplies synthetic UI data.
+- `Tests/ActivityTests.swift` and `Tests/LibraryTests.swift` cover the reader and model. `Tests/Preview.swift` supplies synthetic UI data.
 - `Artwork/` contains the original illustration and icon generators. Run `bash Artwork/art.sh` with Python 3 to regenerate the bundled resources.
 
 ## Preview with fictional data
@@ -30,4 +31,4 @@ bash build.sh preview
 .build/RetracePreview.app/Contents/MacOS/Retrace
 ```
 
-The preview target uses its own bundle identifier, disables library refresh, renders two test windows and exits. Review `.build/sample.png` before replacing `docs/preview.png`. Keep user data and local build output out of Git.
+The preview target uses its own bundle identifier, disables library refresh, renders two test windows and exits. Review `.build/board.png` before replacing `docs/board.png`. Keep user data and local build output out of Git.
