@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>回线 Retrace 3.1｜Claude Code 与 Codex 的 macOS 本地代码核对工具</title>
+  <title>回线 Retrace 3.2｜Claude Code 与 Codex 的 macOS 本地代码核对工具</title>
   <meta name="description" content="回线是一款免费开源的 macOS 应用，按工作目录整理 Claude Code 和 Codex 本地会话，标出重叠修改、疑似回退和测试后的写入，生成可编辑的 PR 核对清单。">
   <link rel="canonical" href="https://zonahu.github.io/codex-retrace/">
   <link rel="alternate" hreflang="zh-Hans" href="https://zonahu.github.io/codex-retrace/">
@@ -13,16 +13,16 @@
   <meta property="og:site_name" content="回线 Retrace">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:title" content="回线 Retrace 3.1｜Claude Code 与 Codex 的 macOS 本地代码核对工具">
+  <meta property="og:title" content="回线 Retrace 3.2｜Claude Code 与 Codex 的 macOS 本地代码核对工具">
   <meta property="og:description" content="回线是一款免费开源的 macOS 应用，按工作目录整理 Claude Code 和 Codex 本地会话，标出重叠修改、疑似回退和测试后的写入，生成可编辑的 PR 核对清单。">
   <meta property="og:url" content="https://zonahu.github.io/codex-retrace/">
   <meta property="og:image" content="https://zonahu.github.io/codex-retrace/board.png">
-  <meta property="og:image:alt" content="回线 3.1 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入">
+  <meta property="og:image:alt" content="回线 3.2 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="回线 Retrace 3.1｜Claude Code 与 Codex 的 macOS 本地代码核对工具">
+  <meta name="twitter:title" content="回线 Retrace 3.2｜Claude Code 与 Codex 的 macOS 本地代码核对工具">
   <meta name="twitter:description" content="回线是一款免费开源的 macOS 应用，按工作目录整理 Claude Code 和 Codex 本地会话，标出重叠修改、疑似回退和测试后的写入，生成可编辑的 PR 核对清单。">
   <meta name="twitter:image" content="https://zonahu.github.io/codex-retrace/board.png">
-  <meta name="twitter:image:alt" content="回线 3.1 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入">
+  <meta name="twitter:image:alt" content="回线 3.2 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入">
   <link rel="icon" href="mark.png">
   <link rel="stylesheet" href="site.css">
   <script type="application/ld+json">
@@ -35,7 +35,7 @@
   "url": "https://zonahu.github.io/codex-retrace/",
   "description": "回线是一款免费开源的 macOS 应用，按工作目录整理 Claude Code 和 Codex 本地会话，标出重叠修改、疑似回退和测试后的写入，生成可编辑的 PR 核对清单。",
   "applicationCategory": "DeveloperApplication",
-  "softwareVersion": "3.1.0",
+  "softwareVersion": "3.2.0",
   "operatingSystem": "macOS 14+",
   "processorRequirements": "Apple Silicon (arm64)",
   "inLanguage": ["en", "zh-Hans"],
@@ -44,10 +44,10 @@
     "@type": "Offer",
     "price": "0",
     "priceCurrency": "USD",
-    "url": "https://github.com/ZonaHu/codex-retrace/releases/tag/v3.1.0"
+    "url": "https://github.com/ZonaHu/codex-retrace/releases/tag/v3.2.0"
   },
   "license": "https://github.com/ZonaHu/codex-retrace/blob/main/LICENSE",
-  "downloadUrl": "https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg",
+  "downloadUrl": "https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg",
   "screenshot": "https://zonahu.github.io/codex-retrace/board.png",
   "image": "https://zonahu.github.io/codex-retrace/mark.png",
   "sameAs": "https://github.com/ZonaHu/codex-retrace"
@@ -71,7 +71,7 @@
       <div class="label">CLAUDE CODE &amp; CODEX　/　macOS</div>
       <h1>测试跑完后，<br>谁又改了代码？</h1>
       <p>回线把 Claude Code 和 Codex 的本地会话按项目目录排在一起。提交前，看看哪几行被改了两次，哪些测试可能需要重跑。</p>
-      <div class="actions"><a class="primary" href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>下载 DMG · 3.1</a><a href="#example">试试示例 ↓</a></div>
+      <div class="actions"><a class="primary" href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>下载 DMG · 3.2</a><a href="#example">试试示例 ↓</a></div>
       <small>Apple 芯片 · macOS 14 及以上 · 简体中文和英语<br>临时签名，未经 Apple 公证。macOS 可能阻止打开。<a href="#source">从源码安装</a></small>
     </div>
   </div>
@@ -93,7 +93,7 @@
         <button type="button" data-next="重置示例" hidden>模拟复测</button>
       </div>
     </div>
-    <small>示例使用虚构记录，不会执行命令或读取本机文件。 <a href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/Tests/ReviewTests.swift">查看测试用例 ↗</a></small>
+    <small>示例使用虚构记录，不会执行命令或读取本机文件。 <a href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/Tests/ReviewTests.swift">查看测试用例 ↗</a></small>
     <div class="actions">
       <a href="https://github.com/ZonaHu/codex-retrace/issues/1">哪条提醒你会忽略？聊聊试用感受 ↗</a>
       <a href="https://github.com/ZonaHu/codex-retrace">☆ 有帮助？给回线点个 Star</a>
@@ -103,29 +103,30 @@
     <div class="label">协作台　/　⌘ 1</div>
     <h2>从上次离开的地方接着看</h2>
     <p>打开「离开之后」，回看待答问题、失败命令和改动。点进提醒就能找到对应会话。核对完毕，生成可编辑的 Markdown 清单，检查文件名后再贴进 PR。</p>
-    <a class="screen" href="board.png"><img loading="lazy" width="2380" height="1540" src="board.png" alt="回线 3.1 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入"></a>
+    <p>按 <strong>⌘K</strong> 搜索，单击预览，双击或按回车续接原会话。Claude Code 在终端进入原目录，Codex 优先打开桌面端。系统无法打开链接时自动尝试命令行。</p>
+    <a class="screen" href="board.png"><img loading="lazy" width="2380" height="1540" src="board.png" alt="回线 3.2 协作台在虚构项目 map-kit 中标出 MapCache.swift 第 42 行的重叠修改和测试后的写入"></a>
   </section>
   <section id="faq">
     <h2>常见问题</h2>
     <article id="sources">
       <h3>只用一个工具，也能用回线吗？</h3>
       <p>可以。回线读取本机的 Codex SQLite 数据库或 Claude Code JSONL 日志。即使只用一个工具，也能搜索历史对话，拖入文件反查相关会话，或查看测试后有哪些改动。</p>
-      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/Sources/Readers.swift">查看源码 · Readers.swift ↗</a>
+      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/Sources/Readers.swift">查看源码 · Readers.swift ↗</a>
     </article>
     <article id="overlap">
       <h3>两个会话修改同一文件，就算冲突吗？</h3>
       <p>不一定。回线按时间回放能解析的补丁，跟踪增删造成的行号变化。两次修改可能互相覆盖，也可能是有意接力。补丁不完整时，可能只能看到共同写入的路径。不同工作树分开显示。</p>
-      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/Sources/Patch.swift">查看源码 · Patch.swift ↗</a>
+      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/Sources/Patch.swift">查看源码 · Patch.swift ↗</a>
     </article>
     <article id="tests">
       <h3>测试通过后，怎样判断要不要重跑？</h3>
       <p>在「测试」里按目录、分支和命令查看记录。对照运行期间和结束后的写入，检查当前 diff。遇到相关改动，在原工具中复测并核对 CI。回线只识别部分命令，无法证明测试覆盖范围。</p>
-      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/Sources/Review.swift">查看源码 · Review.swift ↗</a>
+      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/Sources/Review.swift">查看源码 · Review.swift ↗</a>
     </article>
     <article id="privacy">
       <h3>会上传代码吗？手动改的文件能查到吗？</h3>
       <p>回线应用不联网。日志可能漏掉手动编辑和 Shell 写入。你可以在「磁盘」里选择目录，查看文件时间，再次核对时比较两次快照的 SHA-256 摘要。快照只保存在内存中，清空或退出后释放。</p>
-      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/Sources/DiskReview.swift">查看源码 · DiskReview.swift ↗</a>
+      <a class="source" href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/Sources/DiskReview.swift">查看源码 · DiskReview.swift ↗</a>
     </article>
   </section>
   <section id="install">
@@ -133,18 +134,18 @@
     <h2>在 Mac 上使用回线</h2>
     <p>Apple 芯片 · macOS 14 及以上 · 简体中文和英语<br>临时签名，未经 Apple 公证。macOS 可能阻止打开。</p>
     <p>升级前请复制临时草稿并退出旧版。打开 DMG，将回线拖入「应用程序」，再推出磁盘映像。先在任一工具中完成一次会话，打开回线，按 ⌘ 1 进入协作台。切换语言可在应用菜单「Language / 语言」中选择，重启回线后生效。</p>
-    <div class="actions"><a class="primary" href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>下载 DMG · 3.1</a><a href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/SHA256SUMS">SHA256SUMS</a><a href="https://github.com/ZonaHu/codex-retrace/blob/main/docs/README.zh-CN.md#安装与升级">校验与源码构建 ↗</a></div>
+    <div class="actions"><a class="primary" href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>下载 DMG · 3.2</a><a href="https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/SHA256SUMS">SHA256SUMS</a><a href="https://github.com/ZonaHu/codex-retrace/blob/main/docs/README.zh-CN.md#安装与升级">校验与源码构建 ↗</a></div>
     <article id="source">
       <h3>从源码安装</h3>
       <p>已有 Git 和 Xcode 或其命令行工具？在空目录运行这条命令即可本地编译安装。遇到旧版会在访达中选中新版，供你手动替换。</p>
-      <code id="install-command">git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.1 &amp;&amp; bash retrace-3.1/install.sh</code>
+      <code id="install-command">git clone --depth 1 --branch v3.2.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.2 &amp;&amp; bash retrace-3.2/install.sh</code>
       <button type="button" id="copy-command" hidden>复制命令</button>
       <span role="status" id="copy-result"></span>
     </article>
   </section>
 </main>
 <footer>
-  <nav><a href="https://github.com/ZonaHu/codex-retrace">GitHub</a><a href="https://github.com/ZonaHu/codex-retrace/releases/tag/v3.1.0">v3.1.0</a><a href="https://github.com/ZonaHu/codex-retrace/blob/v3.1.0/LICENSE">MIT</a><a href="sitemap.xml">Sitemap</a></nav>
+  <nav><a href="https://github.com/ZonaHu/codex-retrace">GitHub</a><a href="https://github.com/ZonaHu/codex-retrace/releases/tag/v3.2.0">v3.2.0</a><a href="https://github.com/ZonaHu/codex-retrace/blob/v3.2.0/LICENSE">MIT</a><a href="sitemap.xml">Sitemap</a></nav>
   <small>回线为独立社区项目，与 OpenAI 和 Anthropic 无隶属关系。</small>
 </footer>
 </body>

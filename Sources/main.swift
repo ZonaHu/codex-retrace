@@ -40,7 +40,8 @@ final class Controller: NSObject, NSApplicationDelegate {
       }
       registerKey()
       monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
-        guard let self, self.window.isKeyWindow, self.m.panel == nil,
+        guard let self, self.m.panel == nil,
+          e.window === self.window || (e.window == nil && self.window.isKeyWindow),
           e.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
         else { return e }
         if let editor = self.window.firstResponder as? NSTextView, editor.hasMarkedText() {
@@ -50,8 +51,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         case kVK_DownArrow: self.m.step(1)
         case kVK_UpArrow: self.m.step(-1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
-          if self.m.pending?.isCancelled == false { self.m.filter() }
-          self.m.openCurrent()
+          if !e.isARepeat { self.m.openCurrent() }
         case kVK_Escape:
           if self.m.query.isEmpty {
             self.window.orderOut(nil)

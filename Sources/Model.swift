@@ -227,14 +227,16 @@ final class Model: ObservableObject {
     panel = .brief
   }
   func openCurrent() {
+    if pending != nil { filter() }
     if scope == .board {
-      if let d = desk, let s = d.stories.first(where: { row in hits.contains { $0.id == row.id } })
-      {
-        jump(s)
-      }
+      if let d = desk { resumeLatest(in: d) }
     } else if let h = active {
       resume(h.story)
     }
+  }
+  func resumeLatest(in desk: Desk) {
+    let matches = Set(hits.map(\.id))
+    if let s = desk.stories.first(where: { matches.contains($0.id) }) { resume(s) }
   }
   func refreshBoard(_ lib: Library, now: Date, boards: [Desk]? = nil) {
     snapshot = now
@@ -244,7 +246,9 @@ final class Model: ObservableObject {
     lastUpdate = now
     filter(keep: true)
   }
-  @Published var query = "" { didSet { schedule() } }
+  @Published var query = "" {
+    didSet { if query != oldValue { schedule() } }
+  }
   @Published var selected = ""
   @Published var hits = [Hit]()
   @Published var stars = Set(UserDefaults.standard.stringArray(forKey: "stars") ?? [])
@@ -358,6 +362,7 @@ final class Model: ObservableObject {
     if let h = hits.first(where: { $0.id == s.id }) { pick(h) }
   }
   func step(_ delta: Int) {
+    if pending != nil { filter() }
     if scope == .board {
       let rows = filteredDesks
       guard !rows.isEmpty else { return }
@@ -369,27 +374,12 @@ final class Model: ObservableObject {
     let i = hits.firstIndex { $0.id == selected } ?? 0
     pick(hits[max(0, min(hits.count - 1, i + delta))])
   }
-  func resume(_ s: Story) {
-    if s.agent == .claude {
-      if let command = s.resumeCommand {
-        copy(
-          command,
-          tr("已复制，在终端粘贴以续接 Claude Code", "Copied. Paste into Terminal to resume Claude Code."))
-      } else {
-        say(
-          tr(
-            "无法生成命令，请手动检查目录和会话 ID",
-            "Cannot create a resume command. Check the folder and session ID."))
-      }
-      return
+  var opener = SessionOpener()
+  func resume(_ s: Story, inTerminal: Bool = false) {
+    opener.resume(s, inTerminal: inTerminal) { [weak self] failure in
+      if let failure { self?.say(failure) }
+      else { UserDefaults.standard.set(s.id, forKey: "last") }
     }
-    guard let u = URL(string: s.link), let url = NSWorkspace.shared.urlForApplication(toOpen: u),
-      Bundle(url: url)?.bundleIdentifier == "com.openai.codex", NSWorkspace.shared.open(u)
-    else {
-      say(tr("找不到 Codex，可在更多菜单复制会话 ID", "Codex not found. Copy the session ID from the More menu."))
-      return
-    }
-    UserDefaults.standard.set(s.id, forKey: "last")
   }
   func reveal(_ url: URL) {
     if fm.fileExists(atPath: url.path) {

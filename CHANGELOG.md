@@ -1,5 +1,25 @@
 # Changelog · 更新日志
 
+## v3.2.0 — 2026-12-29
+
+Find the conversation you want with **⌘K**. Click once to preview it, then double-click or press **Return** to resume that exact session.
+
+### ✨ Highlights
+
+- **Claude Code** opens in Terminal in the original working folder with the saved session ID.
+- **Codex** opens the thread in the desktop app first. If macOS cannot open the link, Retrace tries the Codex CLI. If the app opens without the thread, right-click and choose **Resume Codex in Terminal**.
+- **Right-click** to copy a resume command or session ID. Resuming sends no prompt and leaves your clipboard alone.
+
+Terminal resume requires the corresponding CLI and the original folder. Copy temporary drafts before quitting the old app. Open the DMG and drag Retrace to Applications. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed and has not been notarized by Apple.
+
+### 简体中文
+
+按 **⌘K** 搜索。单击预览，双击或按 **回车** 续接原会话。Claude Code 在原目录打开终端，Codex 优先打开桌面端。系统打不开链接时自动尝试命令行。若桌面端打开后没有跳到目标会话，右键选「在终端续接 Codex」。右键也可复制续接命令或会话 ID。直接续接不发送新消息，不改剪贴板。
+
+终端续接需要对应的 CLI 和原工作目录。升级前请复制临时草稿并退出旧版，打开 DMG 后将回线拖入「应用程序」。支持 Apple 芯片和 macOS 14 及以上版本。预编译版采用临时签名，未经 Apple 公证。
+
+[Full changelog](https://github.com/ZonaHu/codex-retrace/compare/v3.1.0...v3.2.0)
+
 ## v3.1.0 — 2026-12-29
 
 Retrace now supports English and Simplified Chinese. Download the DMG, drag the app onto Applications and open it from there. If you're upgrading, copy any drafts you want to keep before quitting the old app.

@@ -1,8 +1,10 @@
 # Retrace for macOS
 
-[English demo](https://zonahu.github.io/codex-retrace/en/#example) · [**Download for Mac · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg) · [简体中文](docs/README.zh-CN.md) · [MIT](LICENSE)
+[English demo](https://zonahu.github.io/codex-retrace/en/#example) · [**Download for Mac · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg) · [简体中文](docs/README.zh-CN.md) · [MIT](LICENSE)
 
 **What changed after the tests passed?** Retrace puts local Claude Code and Codex sessions, patches and test runs on one timeline per working directory. Use it with either tool or both. It runs offline without a plug-in, account or API key.
+
+**New in 3.2** · Press **⌘K** to search across both tools. Click to preview, then double-click or press **Return** to resume the original conversation.
 
 | Time | Example from a single working directory |
 | --- | --- |
@@ -20,20 +22,20 @@ There are two things to check. Does the second edit preserve the first fix? Does
 
 ## Install or upgrade
 
-1. [Download the DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg). If upgrading, copy any drafts you want to keep and quit the old app.
+1. [Download the DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg). If upgrading, copy any drafts you want to keep and quit the old app.
 2. Open the disk image and drag **Retrace** (回线.app) onto **Applications**. Replace the old copy if prompted. Eject the image and open Retrace from Applications.
 3. Complete one local session with either tool. Press **⌘1** for the board and **⌘R** to refresh.
 
 **Language** follows your Mac by default. Choose **Retrace → Language / 语言 → English** or **简体中文**, then quit and reopen. Session text and filenames stay in their original language.
 
-The app is ad hoc signed and has not been notarized by Apple. macOS may block the download from opening. To check the file, save [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/SHA256SUMS) beside the DMG and run `shasum -a 256 -c SHA256SUMS` in that folder.
+The app is ad hoc signed and has not been notarized by Apple. macOS may block the download from opening. To check the file, save [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/SHA256SUMS) beside the DMG and run `shasum -a 256 -c SHA256SUMS` in that folder.
 
 ### Install from source
 
 With Git and Xcode or its Command Line Tools installed, review [install.sh](install.sh) and [build.sh](build.sh), then run this in a fresh directory.
 
 ```sh
-git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.1 && bash retrace-3.1/install.sh
+git clone --depth 1 --branch v3.2.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.2 && bash retrace-3.2/install.sh
 ```
 
 The script builds locally, verifies the signature and opens the installed app. It uses `~/Applications` if `/Applications` is not writable. For upgrades, it reveals the new build in Finder so you can replace the existing copy yourself.
@@ -51,13 +53,17 @@ The script builds locally, verifies the signature and opens the installed app. I
 
 The board shows the last seven days of active, unarchived main sessions. Choose **Both** to see directories shared by both tools. Use **Bookmark** to bookmark a directory and **New** to find later activity. **Mark reviewed** dismisses a finding and can be undone. The visible board refreshes about every 20 seconds.
 
-**⌘K** searches local sessions, answers, pinyin titles and paths. Return opens Codex or copies a Claude Code resume command. Drop a file onto the window to find recorded writes, workspace outputs or filename matches. Use ⊕ to collect excerpts. Control Option Space toggles the window when available.
+**⌘K** searches local sessions, answers, pinyin titles and paths. Use ↑ and ↓ to select a session. On the board, Return resumes the latest match in the selected folder. Drop a file onto the window to find recorded writes, workspace outputs or filename matches. Use ⊕ to collect excerpts. Control Option Space toggles the window when available.
 
 ## FAQ
 
-**Does Retrace run agents or tests?**
+**How does resume work?**
 
-No. Use your existing tools. The app reads history and prepares editable text for handoffs, retests and PRs. You choose whether to paste it.
+- **Claude Code** starts in Terminal with `claude --resume <id>` in the original working folder.
+- **Codex** opens the desktop thread first. If macOS cannot open the link, Retrace tries `codex resume <id>` in Terminal. If the desktop app accepts the link but shows the wrong page, right-click the session and select **Resume Codex in Terminal**.
+- Both terminal routes need the original folder and an installed CLI. Right-click to copy the command or ID if your CLI is in a custom location.
+
+Retrace creates a private temporary `.command` file for Terminal that removes itself on start. It passes the session ID without a new prompt. The tool you open may use its own network connection and permissions. Handoffs, test requests and PR checklists remain manual.
 
 **How does it flag overlapping edits?**
 

@@ -2,13 +2,15 @@
 
 **Codex 跑完测试之后，Claude Code 又改了第 42 行。上一次的测试还算数吗？**
 
-回线 3.1 是一款开源 macOS 应用。它把两个工具的本机会话、代码修改和测试记录按工作目录排在一起，帮你查找行段重叠、疑似回退和需要复测的改动。可以只用其中一个工具，无需插件、账号或 API 密钥。
+回线 3.2 是一款开源 macOS 应用。它把两个工具的本机会话、代码修改和测试记录按工作目录排在一起，帮你查找行段重叠、疑似回退和需要复测的改动。可以只用其中一个工具，无需插件、账号或 API 密钥。
 
-[**下载 v3.1.0 · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.1.0) · [English](../README.md) · [MIT](../LICENSE)
+[**下载 v3.2.0 · DMG**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.2.0) · [English](../README.md) · [MIT](../LICENSE)
+
+**3.2 新增** · 按 **⌘K** 同时搜索两个工具。单击预览，双击或按 **回车** 就能回到原会话。
 
 **想用自己的项目试试？** 按 **⌘1** 进入协作台，选好目录，打开「测试」，对照上次测试后的改动。[留一句反馈](https://github.com/ZonaHu/codex-retrace/issues/1)，说说哪条提醒有用，哪条多余。无需贴代码或日志。如果回线帮你发现了遗漏，欢迎给仓库点个 Star。
 
-![回线 3.1 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](board.png)
+![回线 3.2 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](board.png)
 
 ## 回线能帮我查什么？
 
@@ -24,18 +26,18 @@
 
 需要 **Apple Silicon Mac、macOS 14 或更高版本**，以及 Claude Code 或 Codex 的本机记录。界面默认跟随系统。在应用菜单「Language / 语言」选择 English 或简体中文，退出并重新打开后生效。会话原文与文件名保持不变。
 
-1. [下载 DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/Retrace-3.1.0-macOS-arm64.dmg)。升级前复制要保留的临时草稿，退出旧版。
+1. [下载 DMG](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/Retrace-3.2.0-macOS-arm64.dmg)。升级前复制要保留的临时草稿，退出旧版。
 2. 打开磁盘映像，将「回线」拖到「应用程序」文件夹。升级时选择替换。推出磁盘映像，从「应用程序」打开回线。
 3. 在任一工具中完成一次本地会话，按 **⌘1** 进入协作台，再按 **⌘R** 刷新。
 
-预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。如需校验，下载 [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.1.0/SHA256SUMS)，与 DMG 放在同一目录，运行 `shasum -a 256 -c SHA256SUMS`。
+预编译版采用临时签名，未经 Apple 公证，macOS 可能阻止打开。如需校验，下载 [SHA256SUMS](https://github.com/ZonaHu/codex-retrace/releases/download/v3.2.0/SHA256SUMS)，与 DMG 放在同一目录，运行 `shasum -a 256 -c SHA256SUMS`。
 
 ### 从源码安装
 
 需要 Git 和 Xcode 或其命令行工具。先查看 [install.sh](../install.sh) 和 [build.sh](../build.sh)，再在空目录运行以下命令。
 
 ```sh
-git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.1 && bash retrace-3.1/install.sh
+git clone --depth 1 --branch v3.2.0 https://github.com/ZonaHu/codex-retrace.git retrace-3.2 && bash retrace-3.2/install.sh
 ```
 
 脚本会在本机编译、验证签名并打开应用。若系统「应用程序」目录不可写，会安装到 `~/Applications`。检测到旧版时，会在访达中选中新版，方便手动替换。
@@ -50,15 +52,19 @@ git clone --depth 1 --branch v3.1.0 https://github.com/ZonaHu/codex-retrace.git 
 
 ## 找回旧会话
 
-- **⌘ K** 搜索两端标题、拼音、工作目录、会话 ID、已记录的写入路径和问答。空格组合关键词。↑ ↓ 切换，回车打开 Codex，或复制 Claude Code 续接命令到终端使用。Claude Code CLI 需单独安装。
+- **⌘ K** 搜索两端标题、拼音、工作目录、会话 ID、已记录的写入路径和问答。空格组合关键词。↑ ↓ 切换，回车续接选中的会话。在协作台的目录列表按回车，会打开该目录最近匹配的会话。
 - 拖入文件优先查找写入记录，再查 Codex 成果路径，最后按文件名搜索。成果列表仅含 `~/Documents/Codex/` 下各工作目录 `outputs/` 顶层的可见、非符号链接项目。目录命中不能证明作者身份。
 - 点 ⊕ 收集跨会话片段，「接力笺」可在复制前编辑。手动摘录最多含每轮 350 字提问和 840 字回复，文件只附路径。退出清空。**⌃ ⌥ 空格** 在快捷键可用时唤起窗口。
 
 ## 常见问题
 
-**回线会同时启动和调度多个 Agent 吗？**
+**回线怎样打开原会话？**
 
-不会。继续在原工具里工作，回线读取本地历史。交接与复测请求需要自己确认和粘贴。
+- **Claude Code** 在终端进入原工作目录，执行 `claude --resume <会话 ID>`。
+- **Codex** 优先打开桌面端原会话。系统无法打开链接时，会在终端执行 `codex resume <会话 ID>`。若桌面端已打开但没有跳到目标会话，右键选「在终端续接 Codex」。
+- 终端续接需要原目录和对应的 CLI。若安装在自定义位置，可以右键复制命令或会话 ID。
+
+回线为终端生成仅当前用户可读写和执行的临时 `.command` 文件，启动后脚本会删除自身。续接只传入会话 ID，不发送新提示词。原工具可能按自身设置联网或请求权限。交接和复测请求仍需手动确认和粘贴。
 
 **同一个仓库的不同 worktree 会放在一起吗？**
 

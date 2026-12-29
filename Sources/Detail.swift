@@ -61,8 +61,7 @@ struct Detail: View {
       }
       Tool("folder", tr("在访达中显示工作目录", "Reveal working folder in Finder")) { m.reveal(s.folder) }
       Menu {
-        Button(tr("复制会话 ID", "Copy session ID")) { m.copy(s.rawID) }
-        if s.agent == .codex { Button(tr("复制会话链接", "Copy session link")) { m.copy(s.link) } }
+        ResumeMenu(story: s)
         Button(tr("复制工作目录", "Copy working folder")) { m.copy(s.cwd) }
         if !s.files.isEmpty {
           Button(tr("显示成果目录", "Reveal outputs folder")) {
@@ -237,9 +236,7 @@ struct Detail: View {
                   "Look here for shared working folders and references to session IDs or folders."))
             }
             ForEach(links, id: \.0.id) { entry in
-              Button {
-                m.jump(entry.0)
-              } label: {
+              SessionLink(story: entry.0) {
                 HStack {
                   VStack(alignment: .leading, spacing: 7) {
                     Text(entry.0.title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
@@ -249,7 +246,7 @@ struct Detail: View {
                   Spacer()
                   Glyph("arrow.up.right", 12, .teal)
                 }.padding(14).background(Color.side, in: RoundedRectangle(cornerRadius: 10))
-              }.buttonStyle(.plain)
+              }
             }
           }
         }.padding(.top, 15).padding(.bottom, 26).padding(.trailing, 2)

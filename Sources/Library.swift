@@ -120,17 +120,6 @@ struct Product: Identifiable {
 struct Story: Identifiable {
   let agent: Agent, activity: Activity
   var rawID: String { agent == .claude ? String(id.dropFirst(7)) : id }
-  var resumeLabel: String {
-    agent == .claude ? tr("复制续接命令", "Copy resume command") : tr("在 Codex 打开", "Open in Codex")
-  }
-  var resumeCommand: String? {
-    guard agent == .claude, UUID(uuidString: rawID) != nil, cwd.hasPrefix("/"),
-      cwd.rangeOfCharacter(from: .controlCharacters) == nil
-    else { return nil }
-    let quoted = cwd.replacingOccurrences(of: "'", with: "'\\''")
-    return "cd -- '\(quoted)' && claude --resume " + rawID
-  }
-
   let id: String, title: String, cwd: String, date: Date, archived: Bool, messages: [Exchange],
     files: [Product]
   let standalone: Bool

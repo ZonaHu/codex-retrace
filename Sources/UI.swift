@@ -119,7 +119,7 @@ struct Rail: View {
         Image(nsImage: mark).resizable().frame(width: 42, height: 42)
         VStack(alignment: .leading, spacing: 2) {
           Text(tr("回线", "Retrace")).font(.system(size: 20, weight: .bold)).tracking(2)
-          Text(tr("RETRACE  3.1", "VERSION  3.1")).font(
+          Text(tr("RETRACE  3.2", "VERSION  3.2")).font(
             .system(size: 9, weight: .bold, design: .rounded)
           ).tracking(2.1)
             .foregroundStyle(Color.muted)
@@ -170,6 +170,50 @@ struct Rail: View {
     }.padding(.horizontal, 12).frame(width: 182).background(Color.side)
   }
 }
+struct ResumeMenu: View {
+  @EnvironmentObject var m: Model
+  let story: Story
+  var body: some View {
+    if story.agent == .codex {
+      Button(tr("在终端续接 Codex", "Resume Codex in Terminal")) {
+        m.resume(story, inTerminal: true)
+      }
+    }
+    if let command = story.resumeCommand {
+      Button(tr("复制续接命令", "Copy resume command")) { m.copy(command) }
+    }
+    Button(tr("复制会话 ID", "Copy session ID")) { m.copy(story.rawID) }
+    if story.agent == .codex {
+      Button(tr("复制会话链接", "Copy session link")) { m.copy(story.link) }
+    }
+  }
+}
+
+// A single click here navigates away. Wait for the double-click before replacing the row.
+struct SessionLink<Label: View>: View {
+  @EnvironmentObject var m: Model
+  let story: Story
+  @ViewBuilder var label: () -> Label
+  var body: some View {
+    label().contentShape(Rectangle())
+      .gesture(TapGesture(count: 2).exclusively(before: TapGesture()).onEnded { gesture in
+        switch gesture {
+        case .first: m.resume(story)
+        case .second: m.jump(story)
+        }
+      })
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { m.jump(story) }
+      .accessibilityAction(named: Text(story.resumeLabel)) { m.resume(story) }
+      .contextMenu {
+        Button(story.resumeLabel) { m.resume(story) }
+        ResumeMenu(story: story)
+      }
+      .help(tr("单击预览，双击续接原会话", "Click to preview, double-click to resume"))
+  }
+}
+
 struct Results: View {
   @EnvironmentObject var m: Model
   func row(_ hit: Hit) -> some View {
@@ -203,13 +247,15 @@ struct Results: View {
         .overlay(
           RoundedRectangle(cornerRadius: 10).stroke(active ? Color(0xc7e2d5) : .clear, lineWidth: 1)
         )
-    }.buttonStyle(Tap()).contextMenu {
-      Button(s.resumeLabel) { m.resume(s) }
-      Button(m.stars.contains(s.id) ? tr("移除星标", "Unstar") : tr("添加星标", "Star")) { m.star(s.id) }
-      if s.agent == .codex { Button(tr("复制会话链接", "Copy session link")) { m.copy(s.link) } }
-      Button(tr("复制会话 ID", "Copy session ID")) { m.copy(s.rawID) }
-      Button(tr("查看工作目录", "Reveal working folder")) { m.reveal(s.folder) }
-    }.help(s.title)
+    }.buttonStyle(Tap())
+      .simultaneousGesture(TapGesture(count: 2).onEnded { m.resume(s) })
+      .contextMenu {
+        Button(s.resumeLabel) { m.resume(s) }
+        ResumeMenu(story: s)
+        Divider()
+        Button(m.stars.contains(s.id) ? tr("移除星标", "Unstar") : tr("添加星标", "Star")) { m.star(s.id) }
+        Button(tr("查看工作目录", "Reveal working folder")) { m.reveal(s.folder) }
+      }.help(s.title + tr("\n双击或回车续接原会话", "\nDouble-click or press Return to resume"))
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -240,10 +286,7 @@ struct Results: View {
         Glyph("arrow.up.arrow.down", 10)
         Text(tr("选择", "Select"))
         Spacer()
-        Glyph("return", 10)
-        Text(
-          m.active?.story.agent == .claude
-            ? tr("复制续接命令", "Copy resume command") : tr("打开会话", "Open session"))
+        Text(tr("双击或 ↩ 续接原会话", "Double-click or ↩ to resume"))
       }.font(.system(size: 11)).foregroundStyle(Color.muted).padding(.horizontal, 20).frame(
         height: 36)
     }.frame(width: 300).background(Color(0xfcfcf9))
@@ -261,7 +304,6 @@ struct Workspace: View {
         text: $m.query
       )
       .textFieldStyle(.plain).font(.system(size: 15)).focused($typing)
-      .onSubmit { m.openCurrent() }
       if m.scope != .all && m.scope != .board {
         Button {
           m.searchWorkspace()

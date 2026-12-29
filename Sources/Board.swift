@@ -59,7 +59,9 @@ struct Board: View {
       }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
         .background(active ? Color.mist : Color.clear, in: RoundedRectangle(cornerRadius: 11))
         .overlay(RoundedRectangle(cornerRadius: 11).stroke(active ? Color(0xc7e2d5) : .clear))
-    }.buttonStyle(Tap()).help(d.id)
+    }.buttonStyle(Tap())
+      .simultaneousGesture(TapGesture(count: 2).onEnded { m.resumeLatest(in: d) })
+      .help(d.id + tr("\n双击或回车续接最近匹配的会话", "\nDouble-click or press Return to resume the latest match"))
   }
   var body: some View {
     let rows = m.filteredDesks
@@ -286,24 +288,20 @@ struct DeskView: View {
     let phase = Phase.infer(s.activity.status, date: s.date, now: m.snapshot)
     let recent = phase == .recent || phase == .waiting || phase == .failed
     let turn = s.messages.first
-    return VStack(alignment: .leading, spacing: 9) {
-      HStack(spacing: 8) {
-        Origin(agent: s.agent)
-        Badge(phase.label, recent ? Color(0xad5622) : .muted)
-        if let last, s.date > last { Badge(tr("新增", "New")) }
-        if !s.activity.branch.isEmpty {
-          Glyph("arrow.triangle.branch", 11)
-          Text(s.activity.branch).font(.caption).foregroundStyle(Color.muted).lineLimit(1)
+    return SessionLink(story: s) {
+      VStack(alignment: .leading, spacing: 9) {
+        HStack(spacing: 8) {
+          Origin(agent: s.agent)
+          Badge(phase.label, recent ? Color(0xad5622) : .muted)
+          if let last, s.date > last { Badge(tr("新增", "New")) }
+          if !s.activity.branch.isEmpty {
+            Glyph("arrow.triangle.branch", 11)
+            Text(s.activity.branch).font(.caption).foregroundStyle(Color.muted).lineLimit(1)
+          }
+          Spacer(minLength: 0)
+          Text(stamp(s.date)).font(.caption).foregroundStyle(Color.muted).fixedSize()
+          Color.clear.frame(width: 29, height: 29)
         }
-        Spacer(minLength: 0)
-        Text(stamp(s.date)).font(.caption).foregroundStyle(Color.muted).fixedSize()
-        Tool(s.agent == .claude ? "doc.on.doc" : "arrow.up.right", s.resumeLabel, .teal) {
-          m.resume(s)
-        }
-      }
-      Button {
-        m.jump(s)
-      } label: {
         VStack(alignment: .leading, spacing: 6) {
           highlighted(s.title, m.searchTerms).font(.system(size: 14, weight: .semibold)).lineLimit(
             1)
@@ -315,24 +313,28 @@ struct DeskView: View {
             .font(.system(size: 12)).lineLimit(2).lineSpacing(3).foregroundStyle(Color.muted)
           }
         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-      }.buttonStyle(.plain).help(tr("查看会话与接力笺", "Open session and notes"))
-      if let event = s.activity.events.filter({ m.snapshot.timeIntervalSince($0.date) <= 604800 })
-        .max(by: { $0.date < $1.date })
-      {
-        HStack(spacing: 6) {
-          Glyph("clock.arrow.circlepath", 11, .teal)
-          Text(event.label).lineLimit(1)
-          Spacer()
-          Text(
-            tr(
-              "\(s.activity.events.filter { m.snapshot.timeIntervalSince($0.date) <= 604800 }.count) 条操作",
-              "Actions: \(s.activity.events.filter { m.snapshot.timeIntervalSince($0.date) <= 604800 }.count)"
+        if let event = s.activity.events.filter({ m.snapshot.timeIntervalSince($0.date) <= 604800 })
+          .max(by: { $0.date < $1.date })
+        {
+          HStack(spacing: 6) {
+            Glyph("clock.arrow.circlepath", 11, .teal)
+            Text(event.label).lineLimit(1)
+            Spacer()
+            Text(
+              tr(
+                "\(s.activity.events.filter { m.snapshot.timeIntervalSince($0.date) <= 604800 }.count) 条操作",
+                "Actions: \(s.activity.events.filter { m.snapshot.timeIntervalSince($0.date) <= 604800 }.count)"
+              )
             )
-          )
-        }.foregroundStyle(Color.teal).font(.system(size: 11.5)).help(event.path)
-      }
-    }.padding(.horizontal, 14).padding(.vertical, 11)
-      .background(Color(0xf8f9f6), in: RoundedRectangle(cornerRadius: 11))
+          }.foregroundStyle(Color.teal).font(.system(size: 11.5)).help(event.path)
+        }
+      }.padding(.horizontal, 14).padding(.vertical, 11)
+        .background(Color(0xf8f9f6), in: RoundedRectangle(cornerRadius: 11))
+    }.overlay(alignment: .topTrailing) {
+      Tool(s.agent == .claude ? "terminal" : "arrow.up.right", s.resumeLabel, .teal) {
+        m.resume(s)
+      }.padding(.top, 11).padding(.trailing, 14)
+    }
   }
   func catchUp(_ summary: CatchUp) -> some View {
     VStack(alignment: .leading, spacing: 9) {
@@ -369,9 +371,7 @@ struct DeskView: View {
       if expanded {
         Divider()
         ForEach(summary.stories) { story in
-          Button {
-            m.jump(story)
-          } label: {
+          SessionLink(story: story) {
             HStack {
               Origin(agent: story.agent)
               Text(story.title).lineLimit(1)
@@ -380,7 +380,7 @@ struct DeskView: View {
                 .font(.caption).foregroundStyle(Color.muted).fixedSize()
               Glyph("arrow.up.right", 10)
             }.contentShape(Rectangle())
-          }.buttonStyle(.plain)
+          }
         }
         if !summary.events.isEmpty {
           DisclosureGroup(

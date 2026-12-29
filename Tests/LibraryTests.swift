@@ -20,6 +20,7 @@ struct LibraryTests {
     try verifyReview()
     try verifyDisk(dir)
     try verifyActivities(fixture)
+    try verifyResume(dir)
     let index = dir.appendingPathComponent("state_5.sqlite")
     let history = dir.appendingPathComponent("thread_history_1.sqlite")
     let id = UUID().uuidString.lowercased()

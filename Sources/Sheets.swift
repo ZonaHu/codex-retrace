@@ -18,7 +18,7 @@ struct Guide: View {
       HStack(spacing: 10) {
         Image(nsImage: mark).resizable().frame(width: 57, height: 57)
         VStack(alignment: .leading, spacing: 4) {
-          Text(tr("回线  3.1", "Retrace 3.1")).font(.title2.bold())
+          Text(tr("回线  3.2", "Retrace 3.2")).font(.title2.bold())
           Text(
             tr(
               "本机有 \(m.library.stories.count) 个会话，\(m.library.stories.flatMap(\.messages).count) 轮对话，\(m.library.stories.flatMap(\.files).count) 项成果。",
@@ -31,8 +31,8 @@ struct Guide: View {
       section(
         "magnifyingglass", tr("找回一句话", "Search both tools"),
         tr(
-          "⌘ 1 打开近 7 天的协作台，⌘ K 搜两端会话。回车打开 Codex，或复制 Claude Code 续接命令到终端使用。",
-          "⌘1 shows the last seven days. Press ⌘K to search. Return opens Codex or copies a Claude Code resume command for Terminal."
+          "⌘ 1 协作台，⌘ K 搜索。单击预览，双击或回车续接。Claude Code 用终端，Codex 优先桌面端。右键可复制命令。",
+          "⌘1 Board · ⌘K Search. Click to preview, double-click or press Return to resume. Claude Code opens in Terminal. Codex tries desktop first. Right-click to copy the command."
         ))
       section(
         "doc.viewfinder", tr("从文件找回会话", "Find a session by file"),
