@@ -6,6 +6,8 @@
 
 [**下载 v3.0.0 · Apple Silicon**](https://github.com/ZonaHu/codex-retrace/releases/download/v3.0.0/Retrace-3.0.0-macOS-arm64.zip) · [交互示例](https://zonahu.github.io/codex-retrace/#example) · [版本说明](https://github.com/ZonaHu/codex-retrace/releases/tag/v3.0.0) · [English](../README.md) · [MIT](../LICENSE)
 
+**想用自己的项目试试？** 按 **⌘1** 进入协作台，选好目录，打开「测试」，对照上次测试后的改动。[留一句反馈](https://github.com/ZonaHu/codex-retrace/issues/1)，说说哪条提醒有用，哪条多余。无需贴代码或日志。如果回线帮你发现了遗漏，欢迎给仓库点个 Star。
+
 ![回线 3.0 在虚构地图项目中标出两个会话修改 MapCache.swift 第 42 行，以及 swift test 成功后的写入](board.png)
 
 ## 回线能帮我查什么？

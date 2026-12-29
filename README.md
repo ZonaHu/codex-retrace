@@ -14,6 +14,8 @@ There are two things to check. Does the second edit preserve the first fix? Does
 
 **Apple Silicon · macOS 14+ · Simplified Chinese interface.** The English demo runs in your browser without installing the app.
 
+**Trying it on your own repo?** Press **⌘1**, select a folder, open **测试** (Tests), and compare the last test with the edits that followed. [Tell us about one useful or noisy alert](https://github.com/ZonaHu/codex-retrace/issues/1) without sharing code or logs. If Retrace helped you catch a change, consider starring the project on GitHub.
+
 ![Retrace showing the two edits and the test result in a fictional project](docs/board.png)
 
 ## Install or upgrade
